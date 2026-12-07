@@ -2481,7 +2481,7 @@
       var localFrame = Math.floor(runElapsedMs / backgroundPunk.frameMs) % frameMeta.count;
       var frame = localFrame + (backgroundPunk.frameStart || 0);
       var frameOffsetY = backgroundPunk.frameOffsetY ? backgroundPunk.frameOffsetY[localFrame] || 0 : 0;
-      var sidewalkY = STREET_WALL_TOP_Y - 1;
+      var sidewalkY = STREET_WALL_TOP_Y + 1;
       var top = sidewalkY - height + Math.round((frameMeta.renderOffsetY + frameOffsetY) * BACKGROUND_PUNK_SCALE);
       ctx.drawImage(backgroundPunk.image,
         frame % frameMeta.columns * frameMeta.sourceWidth,
