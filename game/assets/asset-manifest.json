@@ -42,7 +42,7 @@
         "world/LONDON BACKGROUND7-runtime.webp"
       ],
       "world/london-bridge-runtime.webp",
-      "art-production/wall-one-runtime.webp",
+      "art-production/grass-top-brick-wall-runtime.webp",
       "world/street-tiles.svg"
     ]
   },
@@ -63,7 +63,7 @@
     "trainNfthive": "world/train-nfthive-runtime.webp",
     "trainCharliebuster": "world/train-charliebuster-runtime.webp",
     "trainHodlwars": "world/train-hodlwars-runtime.webp",
-    "trainCronx": "/games/getting-up/cronx-burnt-broken-fire-sheet-2048.webp",
+    "trainCronx": "world/train-cronx.png",
     "trainJacksback": "world/train-jacksback-runtime.webp",
     "trainAtomichub": "world/train-atomichub-runtime.webp",
     "trainRickyc": "world/train-rickyc-runtime.webp",
