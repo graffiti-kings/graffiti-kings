@@ -703,6 +703,7 @@
     loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
+    loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
     loadArt('brick-foundation', ART + 'brick-foundation-runtime.webp');
     loadArt('roadwork-barrier', ART + 'roadwork-barrier-runtime.webp');
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
@@ -2190,6 +2191,31 @@
       ctx.fillRect(0, top, VIEW_W, depth);
     }
 
+    function drawPavementKerb(ctx, camX) {
+      var sprite = art['pavement-kerb'];
+      if (!ready(sprite)) return;
+      var height = 16;
+      var width = height * sprite.naturalWidth / sprite.naturalHeight;
+
+      for (var i = 0; i < floorSolids.length; i += 1) {
+        var solid = floorSolids[i];
+        var left = Math.max(solid.x, camX);
+        var right = Math.min(solid.x + solid.w, camX + VIEW_W);
+        if (left >= right) continue;
+
+        // Keep the strips world-aligned and stop the paving at each trench.
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(Math.round(left - camX), STREET_Y,
+          Math.round(right - camX) - Math.round(left - camX), height);
+        ctx.clip();
+        for (var tileX = Math.floor(left / width) * width; tileX < right; tileX += width) {
+          ctx.drawImage(sprite, tileX - camX, STREET_Y, width, height);
+        }
+        ctx.restore();
+      }
+    }
+
     function drawGround(ctx, api) {
       var camX = api.cameraX;
       drawBrickFoundation(ctx, camX);
@@ -2211,6 +2237,7 @@
           }
         }
       }
+      drawPavementKerb(ctx, camX);
       for (var i = 0; i < gaps.length; i += 1) {
         var g = gaps[i];
         if (!inView(g[0], g[1], camX)) continue;
