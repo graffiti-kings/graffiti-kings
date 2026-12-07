@@ -703,6 +703,7 @@
     loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
+    loadArt('brick-foundation', ART + 'brick-foundation-runtime.webp');
     loadArt('roadwork-barrier', ART + 'roadwork-barrier-runtime.webp');
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
@@ -2161,8 +2162,37 @@
       }
     }
 
+    var brickFoundationPattern;
+
+    function drawBrickFoundation(ctx, camX) {
+      var sprite = art['brick-foundation'];
+      if (!ready(sprite)) return;
+      if (!brickFoundationPattern) brickFoundationPattern = ctx.createPattern(sprite, 'repeat');
+      if (!brickFoundationPattern) return;
+
+      var top = STREET_Y + 2;
+      var depth = VIEW_H - top + env.CAMERA_LOOK_DOWN_MAX_Y + 2;
+      var tileSize = 64;
+      var offset = camX % tileSize;
+      var scale = tileSize / sprite.naturalWidth;
+      ctx.save();
+      // Keep the masonry fixed to world coordinates as the camera scrolls.
+      ctx.translate(-offset, top);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = brickFoundationPattern;
+      ctx.fillRect(offset / scale, 0, VIEW_W / scale, depth / scale);
+      ctx.restore();
+
+      var shade = ctx.createLinearGradient(0, top, 0, top + depth);
+      shade.addColorStop(0, 'rgba(12, 8, 10, 0.10)');
+      shade.addColorStop(1, 'rgba(12, 8, 10, 0.45)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, top, VIEW_W, depth);
+    }
+
     function drawGround(ctx, api) {
       var camX = api.cameraX;
+      drawBrickFoundation(ctx, camX);
       var zoneSurfaceCells = [4, 1, 2, 5, 0, 1, 2, 3, 4];
       if (ready(art['ground-hazards'])) {
         for (var fs = 0; fs < floorSolids.length; fs += 1) {
