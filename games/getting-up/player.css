@@ -1,0 +1,185 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.4 system-ui, sans-serif;
+  color: #faf8ef;
+  background: #090a10;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid #ffd447; outline-offset: 2px; }
+
+.skip-link {
+  position: absolute;
+  z-index: 3;
+  top: .5rem;
+  left: .5rem;
+  transform: translateY(-200%);
+  padding: .65rem;
+  color: #15110a;
+  background: #ffd447;
+}
+.skip-link:focus { transform: none; }
+
+#main-content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+.game-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+  padding: .4rem .65rem;
+  background: #141821;
+  border-bottom: 1px solid #343542;
+}
+
+.game-toolbar nav {
+  color: #c7c9d3;
+  font-size: .8rem;
+}
+
+.game-toolbar nav a { color: #ffd447; }
+.game-toolbar h1 { margin: 0 auto 0 0; font-size: 1.1rem; }
+.game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+
+.game-actions button,
+.game-actions summary,
+.game-actions > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: .35rem .6rem;
+  border: 1px solid #505161;
+  border-radius: 4px;
+  background: #1c1e28;
+  color: inherit;
+  font: 650 .8rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.game-actions button:disabled { opacity: .55; cursor: default; }
+.game-actions [aria-pressed="true"] { border-color: #ffd447; color: #ffd447; }
+.game-help > div {
+  position: absolute;
+  top: 100%;
+  right: .65rem;
+  width: min(23rem, calc(100vw - 1.3rem));
+  padding: .3rem .8rem;
+  border: 1px solid #505161;
+  border-radius: 4px;
+  background: #141821;
+  font-size: .85rem;
+}
+
+.game-search { padding-bottom: .6rem; }
+.game-search label { display: block; }
+.game-search input { width: 100%; min-height: 44px; font: inherit; }
+.game-embedded nav,
+.game-embedded .game-search { display: none; }
+
+.game-space {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.nbg-game-stage {
+  position: relative;
+  width: min(100%, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background: #101020;
+}
+
+#game { display: block; width: 100%; height: 100%; }
+#game:focus-visible { outline-offset: -3px; }
+
+.hud-strip {
+  position: absolute;
+  top: .25rem;
+  left: .25rem;
+  right: 23%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  pointer-events: none;
+}
+
+.hud-strip span {
+  padding: 3px 4px;
+  background: #141821e6;
+  color: #faf8ef;
+  font: 700 clamp(8px, 1.2vw, 12px)/1.1 monospace;
+}
+
+.game-status {
+  position: absolute;
+  inset-inline: .65rem;
+  bottom: .4rem;
+  justify-self: center;
+  max-width: max-content;
+  padding: .3rem .6rem;
+  margin: 0;
+  background: #141821;
+}
+
+.game-space .fighter-select {
+  position: absolute;
+  top: .6rem;
+  width: min(42rem, calc(100% - 1.2rem));
+  max-height: calc(100% - 1.2rem);
+  margin: 0;
+  overflow: auto;
+}
+
+.touch-controls {
+  display: none;
+  justify-content: space-between;
+  gap: .35rem;
+  padding: .4rem .65rem;
+  background: #141821;
+}
+
+.touch-controls__move,
+.touch-controls__action { display: flex; gap: .35rem; }
+
+.touch-button {
+  width: clamp(44px, 12vw, 74px);
+  height: 46px;
+  border: 1px solid #000;
+  border-radius: 4px;
+  background: #ffd447;
+  color: #15110a;
+  font: 800 .85rem/1 system-ui, sans-serif;
+  touch-action: none;
+  user-select: none;
+}
+
+.touch-button--small { background: #7cff82; }
+.touch-button.is-pressed { background: #fff4c9; }
+
+@media (pointer: coarse), (hover: none) {
+  .touch-controls { display: flex; }
+}
+
+@media (max-width: 600px) {
+  .game-toolbar nav { flex-basis: 100%; }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .game-space .fighter-select__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

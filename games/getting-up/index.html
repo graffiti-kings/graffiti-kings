@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Getting Up | Graffiti Kings</title>
+  <meta name="description" content="Play Getting Up, the Graffiti Kings arcade game. Run, tag, collect XP and clear the London wall as GraffPunks Bird or Volcanic $PUNK.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://graffitikings.com/games/getting-up/">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="player.css">
+  <link rel="stylesheet" href="character-select.css">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Graffiti Kings Wiki">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://graffitikings.com/games/getting-up/">
+  <meta property="og:title" content="Getting Up | Graffiti Kings">
+  <meta property="og:description" content="Play Getting Up, the Graffiti Kings arcade game. Run, tag, collect XP and clear the London wall as GraffPunks Bird or Volcanic $PUNK.">
+  <meta property="og:image" content="https://graffitikings.com/images/social/games-getting-up-index.jpg">
+  <meta property="og:image:alt" content="Getting Up — Graffiti Kings Wiki">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Getting Up | Graffiti Kings">
+  <meta name="twitter:description" content="Play Getting Up, the Graffiti Kings arcade game. Run, tag, collect XP and clear the London wall as GraffPunks Bird or Volcanic $PUNK.">
+  <meta name="twitter:image" content="https://graffitikings.com/images/social/games-getting-up-index.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://graffitikings.com/games/getting-up/#webpage","url":"https://graffitikings.com/games/getting-up/","name":"Getting Up | Graffiti Kings","description":"Play Getting Up, the Graffiti Kings arcade game. Run, tag, collect XP and clear the London wall as GraffPunks Bird or Volcanic $PUNK.","inLanguage":"en-GB","isPartOf":{"@id":"https://graffitikings.com/#website"},"breadcrumb":{"@id":"https://graffitikings.com/games/getting-up/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://graffitikings.com/games/getting-up/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://graffitikings.com/"},{"@type":"ListItem","position":2,"name":"Getting Up","item":"https://graffitikings.com/games/getting-up/"}]}]}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <main id="main-content" tabindex="-1">
+    <header class="game-toolbar">
+      <nav aria-label="Breadcrumb"><a href="/">Graffiti Kings</a> / <span aria-current="page">Getting Up</span></nav>
+      <h1>Getting Up</h1>
+      <div class="game-actions">
+        <details class="game-help">
+          <summary>Controls</summary>
+          <div>
+            <p>Run with ← → or A D. Jump with ↑, W or Space. Crouch with ↓. Attack with S or X.</p>
+            <p>Run, tag, collect XP and clear the London wall. XP is for this unranked session.</p>
+            <form action="/search.html" method="get" class="game-search">
+              <label for="header-query">Search the wiki</label>
+              <input id="header-query" name="q" type="search" required minlength="2">
+            </form>
+          </div>
+        </details>
+        <button id="overlay-btn-mute" type="button" aria-pressed="false">Sound</button>
+        <button id="overlay-btn-reset" type="button" disabled>Reset</button>
+        <button id="overlay-btn-fs" type="button" hidden>Fullscreen</button>
+        <a id="overlay-btn-exit" href="/" aria-label="Exit to Graffiti Kings">Exit</a>
+      </div>
+    </header>
+    <div class="game-space">
+      <section id="game-stage" class="nbg-game-stage is-active" aria-label="Playable Level 1">
+        <canvas id="game" tabindex="0" data-nbg-mode="unranked" data-nbg-course="getting-up-gauntlet" data-nbg-player-manifest="/games/getting-up/graffpunks-player-animation-manifest.json" width="960" height="540" aria-label="Getting Up canvas">This game requires HTML5 canvas.</canvas>
+        <div class="hud-strip" aria-hidden="false">
+          <span id="hud-xp">XP 0</span>
+          <span id="hud-coins">COINS 0/12</span>
+          <span id="hud-health">HEALTH 3</span>
+          <span id="hud-state">READY</span>
+          <span id="getting-up-mode">UNRANKED</span>
+        </div>
+      </section>
+      <section id="fighter-select" class="fighter-select" aria-labelledby="fighter-select-title">
+        <div class="fighter-select__heading">
+          <h2 id="fighter-select-title">Choose your main character</h2>
+          <p>Selected: <strong id="fighter-selected-name" aria-live="polite">GraffPunks Bird</strong></p>
+        </div>
+        <div class="fighter-select__grid" role="group" aria-label="Playable characters">
+          <button class="fighter-card fighter-card--bird" type="button" data-fighter="bird" aria-pressed="true">
+            <span class="fighter-card__portrait" aria-hidden="true"></span>
+            <span><strong>GraffPunks Bird</strong><span>Spray attack · agile street runner</span></span>
+          </button>
+          <button class="fighter-card fighter-card--punk" type="button" data-fighter="punk" aria-pressed="false">
+            <span class="fighter-card__portrait" aria-hidden="true"></span>
+            <span><strong>Volcanic $PUNK</strong><span>Lava attack · directional fire animations</span></span>
+          </button>
+        </div>
+      </section>
+      <p id="game-status" class="game-status" role="status" hidden>Loading the game…</p>
+      <noscript><p class="game-status">Enable JavaScript to play Getting Up.</p></noscript>
+    </div>
+    <div class="touch-controls" role="group" aria-label="Touch controls">
+      <div class="touch-controls__move">
+        <button class="touch-button" type="button" data-control="left" aria-label="Move left">&lt;</button>
+        <button class="touch-button" type="button" data-control="right" aria-label="Move right">&gt;</button>
+      </div>
+      <div class="touch-controls__action">
+        <button class="touch-button touch-button--small" type="button" data-control="spray" aria-label="Spray">S</button>
+        <button class="touch-button" type="button" data-control="jump" aria-label="Jump">JUMP</button>
+        <button class="touch-button touch-button--small" type="button" data-control="look" aria-label="Crouch and look below">↓</button>
+      </div>
+    </div>
+  </main>
+  <script src="player.js"></script>
+  <script src="/game/nbg-audio.js"></script>
+  <script src="character-select.js"></script>
+  <script src="getting-up-gauntlet-course.js"></script>
+  <script src="/game/nbg-level1.js"></script>
+</body>
+</html>

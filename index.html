@@ -10,6 +10,65 @@
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&amp;family=Rajdhani:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=5b6642dde956">
   <style>
+    #play-getting-up {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: .45rem .8rem;
+      border-radius: 4px;
+      background: var(--neon-gold);
+      color: #120f00;
+      font: 700 .95rem 'Oswald', sans-serif;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #play-getting-up:hover {
+      background: #fff2a6;
+    }
+    #getting-up-dialog {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: #090a10;
+      color: #fff;
+    }
+    #getting-up-screen,
+    #getting-up-screen iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    #getting-up-loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 1rem;
+      text-align: center;
+    }
+    #getting-up-loading button {
+      min-height: 44px;
+      padding: .4rem .8rem;
+      color: #fff;
+      background: #231b23;
+      border: 1px solid #ffc857;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    html:has(#getting-up-dialog[open]) {
+      overflow: hidden;
+    }
+    @media (max-width: 420px) {
+      .site-header:has(#play-getting-up) { column-gap: .65rem; }
+    }
+
     /* Keep the homepage artwork fully visible on desktop and mobile. */
     .home-hero .page-logo img {
       display: block;
@@ -176,6 +235,7 @@
 
     <header class="site-header">
       <a href="index.html" class="logo-link"><span class="site-title">GK WIKI</span></a>
+      <a href="/games/getting-up/" id="play-getting-up">Play Getting Up</a>
       <form class="search-container" action="search.html" method="get" role="search" aria-label="Wiki search">
         <label class="sr-only" for="header-query">Search the wiki</label>
         <div class="search-controls"><input id="header-query" name="q" type="search" class="search-input" placeholder="Search wiki..." autocomplete="off" minlength="2" maxlength="200" required aria-controls="header-results"><button class="search-submit" type="submit" aria-label="Show all search results">Go</button></div>
@@ -222,6 +282,15 @@
 <p>GK’s explicit current canon and the reconciled <a href="https://cryptomoonboys.com/wiki/the-first-witness.html">First Witness</a> framework govern current narration. The <a href="https://cryptomoonboys.com/wiki/first-witness-source-register.html">source register</a>, <a href="https://cryptomoonboys.com/wiki/first-witness-master-chronology.html">master chronology</a> and <a href="https://cryptomoonboys.com/wiki/first-witness-concordance.html">Concordance</a> record how earlier material is retained without making every contradiction true at once.</p><p>W81, serials, codices and older website interpretations remain witnesses. An older ending, date, title or origin stays attached to its source unless reconciled. The nine Books of the First Witness are not rewritten by a modern page summary. Real history, a creator licence, proposed gameplay and fictional events each need their own evidence.</p></section>
 <span id="charlie-buster-linked-projects" class="legacy-anchor" aria-hidden="true"></span><span id="connected-moonboys-world" class="legacy-anchor" aria-hidden="true"></span><span id="documented-records" class="legacy-anchor" aria-hidden="true"></span><span id="waxp-graffiti-kings" class="legacy-anchor" aria-hidden="true"></span></article></main>
 
+    <dialog id="getting-up-dialog" aria-label="Getting Up">
+      <div id="getting-up-screen">
+        <div id="getting-up-loading">
+          <p role="status">Loading Getting Up…</p>
+          <button type="button" data-getting-up-close>Back to Graffiti Kings</button>
+        </div>
+      </div>
+    </dialog>
+
     <footer class="site-footer">
       <div class="footer-content">
         <div class="footer-links">
@@ -241,6 +310,7 @@
   </div>
   <script src="js/search.js?v=fe1bd26d5f27"></script>
   <script src="js/main.js?v=9005fe88d663"></script>
-  <script src="js/radio.js?v=ba4e47f71e24"></script>
+  <script type="module" src="/games/getting-up/launch.js"></script>
+  <script src="js/radio.js?v=ff76359ffd8b"></script>
 </body>
 </html>
