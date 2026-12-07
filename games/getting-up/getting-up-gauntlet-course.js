@@ -148,6 +148,11 @@
     function tag(x, y, art, xp, w, h) {
       tags.push({ x: x, y: y, w: w || 72, h: h || 46, art: art, xp: xp || 750, done: false });
     }
+    function wallTag(x, art, xp, w, h) {
+      var height = h || 36;
+      var brickFaceCenter = STREET_Y - OFFSET_Y - 24;
+      tag(x, brickFaceCenter - height / 2, art, xp, w, height);
+    }
     function crystal(x, y) { crystals.push({ x: x, y: y, ms: CRYSTAL_MS, taken: false }); }
     function sign(x, kind, y) { signs.push({ x: x, y: y === undefined ? F - 30 : y, kind: kind || 'danger' }); }
     function crate(x, y) {
@@ -208,7 +213,7 @@
     // ZONE 0 · WAKE UP (0–1850) ---------------------------------------
     zone(64, 'WAKE UP');
     coinRow(140, 190, 6, 28, 'small', 'wake-up');
-    tag(300, F - 70, 'buster', 750);
+    wallTag(300, 'buster', 750);
     crate(470);
     sign(565, 'danger');
     gap(620, 70);
@@ -340,7 +345,7 @@
     coinArc(6780, 7340, 110, 50, 12, 'small', 'sewer-drop');
     coin(7070, 30, 'mega');
     balloon(7450, 7600);
-    tag(7660, F - 76, 'skeleton-crew', 1000, 70, 56);
+    wallTag(7660, 'skeleton-crew', 1000, 70);
     secret(7600, -150);
     balloon(7750, 7900);
     // Crumbling stair to the hidden CRUMBLE LOFT.
@@ -419,7 +424,7 @@
     box(12230, 30, 'star', 'touch');
     crystal(12150, -150);
     pigeon(12600, 12800, 130, 1.6);
-    tag(12700, F - 64, 'social-media', 750, 90, 32);
+    wallTag(12700, 'social-media', 750, 90, 32);
     rat(12850, 12980, F, 1.4);
     sign(13010, 'danger');
     gap(13050, 100);
@@ -428,7 +433,7 @@
     secret(13300, -170);
     coinArc(13040, 13410, 140, 50, 9, 'small', 'vent-island');
     crate(13500);
-    tag(13600, F - 70, 'wezt', 750);
+    wallTag(13600, 'wezt', 750);
     tealRat(13700, 13850);
     checkpointAt(14000);
 
@@ -526,11 +531,11 @@
     laser(20330, F - 125, F, 2400, 800, 800);
     laser(20410, F - 125, F, 2400, 800, 1600);
     crystal(20330, 60);
-    tag(20560, F - 76, 'all-city', 1500, 64, 58);
+    wallTag(20560, 'all-city', 1500, 64);
     box(20680, 110, 'mystery', 'touch');
     bot(20700, 20850, F, 1.35);
     crate(20900);
-    tag(20990, F - 64, 'million-sold', 1000, 70, 40);
+    wallTag(20990, 'million-sold', 1000, 70);
     tealRat(20950, 21080);
     // Final hidden roof above the finish.
     groundWall(21150, 40, 74);
