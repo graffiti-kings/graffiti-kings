@@ -703,6 +703,7 @@
     loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
+    loadArt('roadwork-barrier', ART + 'roadwork-barrier-runtime.webp');
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
     loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
@@ -736,7 +737,6 @@
     // tall and narrow, while rats and pickups remain character-sized.
     var PHASE2_PROPS = [
       { a: 'ground-zones-a', c: 0, x: 120,  b: F, w: 150, h: 112 },
-      { a: 'ground-zones-a', c: 1, x: 610,  b: F, w: 74,  h: 48 },
       { a: 'ground-zones-a', c: 2, x: 1160, b: F, w: 112, h: 146 },
       { a: 'ground-zones-a', c: 3, x: 1670, b: F, w: 28,  h: 112 },
       { a: 'ground-zones-a', c: 4, x: 1990, b: F, w: 132, h: 46 },
@@ -772,6 +772,43 @@
       { a: 'ground-pickups', c:14, x:18720, b: F, w: 44, h: 32 }
     ];
 
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function drawRoadworkBarrier(ctx, camX, elapsed) {
+      var sprite = art['roadwork-barrier'];
+      var loaded = ready(sprite);
+      var height = loaded ? 60 : 48;
+      var width = loaded ? height * sprite.naturalWidth / sprite.naturalHeight : 74;
+      // Set both feet on the pavement before the first trench.
+      var left = gaps[0][0] - width;
+      if (!inView(left, width, camX)) return;
+      var x = left - camX;
+      var y = F + OFFSET_Y - 2 - height;
+      if (!loaded) {
+        drawGridCell(ctx, art['ground-zones-a'], 1, x, y, width, height);
+        return;
+      }
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sprite, x, y, width, height);
+      if (!reducedMotion || !reducedMotion.matches) {
+        // Lamp centres in the trimmed sprite, measured as fractions of its size.
+        [0.072, 0.927].forEach(function (lamp, index) {
+          var lx = x + width * lamp;
+          var ly = y + height * 0.074;
+          var strength = 0.13 + 0.11 * Math.cos(elapsed / 240 + index * Math.PI);
+          var glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, 8);
+          glow.addColorStop(0, 'rgba(255, 181, 65, ' + strength + ')');
+          glow.addColorStop(1, 'rgba(255, 181, 65, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(lx - 8, ly - 8, 16, 16);
+        });
+      }
+      ctx.restore();
+    }
+
     function drawPhase2Props(ctx, api) {
       var camX = api.cameraX;
       for (var i = 0; i < PHASE2_PROPS.length; i += 1) {
@@ -779,6 +816,7 @@
         if (!inView(p.x, p.w, camX)) continue;
         drawGridCell(ctx, art[p.a], p.c, p.x - camX, p.b + OFFSET_Y - p.h, p.w, p.h);
       }
+      drawRoadworkBarrier(ctx, camX, api.runElapsedMs);
       for (var j = 0; j < L.platforms.length; j += 1) {
         var platform = L.platforms[j];
         if (!platform.skyZone || !inView(platform.x, platform.w, camX)) continue;
