@@ -175,6 +175,22 @@ try {
   await page.getByRole('button', { name: 'Turn GraffPUNKS Radio off' }).click();
   assert.equal(await page.evaluate(() => document.getElementById('gk-radio').paused), true);
   assert.equal(await page.locator('.nav-radio').getAttribute('aria-pressed'), 'false');
+  await page.goto(origin + '/games/getting-up/');
+  await page.locator('#overlay-btn-reset:enabled').waitFor();
+  await page.getByText('Controls', { exact: true }).click();
+  const gameSearch = page.getByRole('searchbox', { name: 'Search the wiki' });
+  await gameSearch.pressSequentially('adwsx test');
+  assert.equal(await gameSearch.inputValue(), 'adwsx test');
+  assert.equal(await page.evaluate(() => window.NBGLevel1State.waitingForFirstInput), true);
+
+  await page.locator('#game').focus();
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.NBGLevel1State.player.vx > 1);
+  await gameSearch.focus();
+  await page.keyboard.up('d');
+  await page.waitForFunction(() => Math.abs(window.NBGLevel1State.player.vx) < 0.05, undefined, { timeout: 2000 });
+  await gameSearch.press('Enter');
+  await page.waitForURL('**/search.html?q=adwsx+test');
   assert.deepEqual(failures, []);
   fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({ pages: paths.length, widths: [320, 390, 768, 1024, 1280, 1440], measurements, note: 'Local unthrottled lab LCP and CLS; these are not field Core Web Vitals.', failures }, null, 2));
   console.log(`Browser audit passed: ${paths.length} pages, six viewport widths, search, keyboard, breadcrumbs, contribution route, reduced motion, JS-disabled navigation and fullscreen Getting Up.`);

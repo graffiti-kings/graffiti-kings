@@ -61,7 +61,7 @@
   for (const type of ['keydown', 'keypress', 'keyup']) {
     window.addEventListener(type, event => {
       if ((event.key === 'Enter' || event.key === ' ') &&
-          event.target.closest?.('a[href], button, summary, input')) {
+          event.target.closest?.('a[href], button, summary')) {
         event.stopImmediatePropagation();
       }
     }, true);

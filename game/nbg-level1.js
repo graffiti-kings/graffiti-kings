@@ -1,9 +1,15 @@
 (function () {
   'use strict';
 
+  function isEditableTarget(target) {
+    return target && (target.isContentEditable ||
+      (target.matches && target.matches('input, textarea, select')));
+  }
+
   // London-only keyboard policy: block Return (including numpad Enter)
   // before shared shell listeners, focused buttons and native activation.
   function blockReturnKey(event) {
+    if (isEditableTarget(event.target)) return;
     if (event.key !== 'Enter' && event.key !== 'Return' &&
         event.code !== 'Enter' && event.code !== 'NumpadEnter') return;
     event.preventDefault();
@@ -1251,17 +1257,18 @@
     }
 
     function onKey(e, down) {
-      // Scores drawer is a normal keyboard-accessible UI, not a game input.
-      // Keep key-up cleanup for keys pressed before opening the drawer.
+      // Editable fields and the scores drawer use native keyboard input.
+      // Keep key-up cleanup for keys pressed before focus moved.
+      var editing = isEditableTarget(e.target);
       var drawer = document.getElementById('nbg-record-drawer');
       var scoresOpen = drawer && !drawer.hidden;
       var scoresControl = e.target && e.target.closest &&
         e.target.closest('#nbg-record-drawer, #nbg-open-records');
       // Preserve native Space activation before play. During active play
       // Space must jump even when Scores retains focus.
-      if (down && (scoresOpen ||
+      if (down && (editing || scoresOpen ||
           (scoresControl && e.code === 'Space' && (!running || complete || gameOver)))) return;
-      if (!down && (scoresOpen || scoresControl)) {
+      if (!down && (editing || scoresOpen || scoresControl)) {
         keys[e.code] = false;
         return;
       }
