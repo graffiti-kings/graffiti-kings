@@ -196,6 +196,9 @@
   var BRIDGE_SRC_CROP_START = 0.748;  // skip top 75% (transparent sky)
   var BRIDGE_TILE_HEIGHT = 56;        // rendered height for the bridge structure
   var BRIDGE_Y = 192 - BRIDGE_TILE_HEIGHT + 4; // raised 3%
+  var STREET_WALL_TOP_Y = 187;
+  var BACKGROUND_PUNK_SCALE = 0.2;
+  var BACKGROUND_PUNK_SPEED = 22;
   var STREET_BAND_HEIGHT = 28;
   var STREET_Y = HEIGHT - STREET_BAND_HEIGHT;
   var PLAYER_VISUAL_FOOT_Y = STREET_Y + 10;
@@ -608,6 +611,7 @@
     var airshipDarkSheet = null;
     var balloonFrames = {};
     var playerAnimations = {};
+    var backgroundPunk = null;
     var assetStatus = {};
     var requiredAssets = [];
     var deferredAssets = [];
@@ -2448,6 +2452,43 @@
         SKYLINE_Y, SKYLINE_WIDTH, SKYLINE_HEIGHT, SKYLINE_SRC_CROP_START, false);
     }
 
+    function loadBackgroundPunk() {
+      var fighters = window.GettingUpCharacters;
+      if (!courseId || !fighters) return;
+      var other = fighters.selected.id === 'punk' ? fighters.all.bird : fighters.all.punk;
+      loadJson(other.manifest).then(function (manifest) {
+        var walk = manifest.animations.runRight || manifest.animations.run;
+        return loadImage(resolveAssetPath(walk.spriteSheet), { lowPriority: true }).then(function (result) {
+          if (result.image) backgroundPunk = Object.assign({ image: result.image }, walk);
+        });
+      }).catch(function (error) {
+        console.warn('Getting Up background punk unavailable', error);
+      });
+    }
+
+    function drawBackgroundPunk() {
+      if (!backgroundPunk) return;
+      // The far sidewalk follows the storefronts. The bridge pillars pass in front.
+      var x = 144 + runElapsedMs * BACKGROUND_PUNK_SPEED / 1000;
+      var cameraOffset = Math.floor(-cameraX * SKYLINE_PARALLAX);
+      var frameMeta = getAnimationFrameMetadata(backgroundPunk);
+      var width = Math.round(frameMeta.renderWidth * BACKGROUND_PUNK_SCALE);
+      var height = Math.round(frameMeta.renderHeight * BACKGROUND_PUNK_SCALE);
+      var left = Math.round(x + cameraOffset - width / 2);
+      if (x - width / 2 >= WIDTH + (WORLD_WIDTH - WIDTH) * SKYLINE_PARALLAX ||
+          left >= WIDTH || left + width <= 0) return;
+
+      var localFrame = Math.floor(runElapsedMs / backgroundPunk.frameMs) % frameMeta.count;
+      var frame = localFrame + (backgroundPunk.frameStart || 0);
+      var frameOffsetY = backgroundPunk.frameOffsetY ? backgroundPunk.frameOffsetY[localFrame] || 0 : 0;
+      var sidewalkY = STREET_WALL_TOP_Y - 1;
+      var top = sidewalkY - height + Math.round((frameMeta.renderOffsetY + frameOffsetY) * BACKGROUND_PUNK_SCALE);
+      ctx.drawImage(backgroundPunk.image,
+        frame % frameMeta.columns * frameMeta.sourceWidth,
+        Math.floor(frame / frameMeta.columns) * frameMeta.sourceHeight,
+        frameMeta.sourceWidth, frameMeta.sourceHeight, left, top, width, height);
+    }
+
     function drawBridgeLayer() {
       var img = images.bridge;
       if (!img) return;
@@ -2761,11 +2802,12 @@
         drawBehindLayer();
         drawMidLayer();
         drawSkylineLayer();
+        drawBackgroundPunk();
         drawBridgeLayer();
         drawTrains(time);
         // The original wall's grass started 41px into a 126px image.
         // Match its visible top and keep the base at y=246 behind the kerb.
-        drawStreetWall(images.wall, 187, 59, '#2d2033');
+        drawStreetWall(images.wall, STREET_WALL_TOP_Y, 59, '#2d2033');
       }
       drawStreetLayer();
       // Looking below shifts the road upward; extend the painted roadbed
@@ -3749,6 +3791,7 @@
           console.warn('NBG decorative airship unavailable', error);
         });
         var state = finishInit();
+        loadBackgroundPunk();
         // First paint is complete before decorative trains begin downloading.
         // Missing/late train images are already skipped safely by drawTrains.
         // Warm only the 0.26 MiB lead convoy while the user is choosing a
