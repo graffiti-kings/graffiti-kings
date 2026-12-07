@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = process.cwd();
 const output = path.join(root, '.audit-results');
 fs.mkdirSync(output, { recursive: true });
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.webp': 'image/webp', '.json': 'application/json', '.xml': 'application/xml' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.avif': 'image/avif', '.webp': 'image/webp', '.json': 'application/json', '.xml': 'application/xml', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg' };
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   // Exercise the actual template at its intended depth without adding public pages.
@@ -159,13 +159,41 @@ try {
   assert.equal(await page.evaluate(() => !document.getElementById('gk-radio').paused), true);
   await background.close();
   await page.bringToFront();
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Home', exact: true }).click();
+  const playGettingUp = page.getByRole('link', { name: 'Play Getting Up' });
+  await playGettingUp.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.fullscreenElement?.id === 'getting-up-screen');
+  const game = page.frameLocator('#getting-up-frame');
+  await game.locator('#overlay-btn-reset:enabled').waitFor();
+  assert.equal(new URL(page.url()).pathname, '/index.html');
+  await game.getByRole('link', { name: 'Exit to Graffiti Kings' }).click();
+  await page.locator('#getting-up-frame').waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'play-getting-up');
+  assert.equal(await page.evaluate(() => document.getElementById('gk-radio') === window.radioIdentity && !window.radioIdentity.paused), true);
   assert.equal(radioRequests, requestsBeforeNavigation, 'Navigating pages must not reconnect or replace the stream');
   await page.getByRole('button', { name: 'Turn GraffPUNKS Radio off' }).click();
   assert.equal(await page.evaluate(() => document.getElementById('gk-radio').paused), true);
   assert.equal(await page.locator('.nav-radio').getAttribute('aria-pressed'), 'false');
+  await page.goto(origin + '/games/getting-up/');
+  await page.locator('#overlay-btn-reset:enabled').waitFor();
+  await page.getByText('Controls', { exact: true }).click();
+  const gameSearch = page.getByRole('searchbox', { name: 'Search the wiki' });
+  await gameSearch.pressSequentially('adwsx test');
+  assert.equal(await gameSearch.inputValue(), 'adwsx test');
+  assert.equal(await page.evaluate(() => window.NBGLevel1State.waitingForFirstInput), true);
+
+  await page.locator('#game').focus();
+  await page.keyboard.down('d');
+  await page.waitForFunction(() => window.NBGLevel1State.player.vx > 1);
+  await gameSearch.focus();
+  await page.keyboard.up('d');
+  await page.waitForFunction(() => Math.abs(window.NBGLevel1State.player.vx) < 0.05, undefined, { timeout: 2000 });
+  await gameSearch.press('Enter');
+  await page.waitForURL('**/search.html?q=adwsx+test');
   assert.deepEqual(failures, []);
   fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({ pages: paths.length, widths: [320, 390, 768, 1024, 1280, 1440], measurements, note: 'Local unthrottled lab LCP and CLS; these are not field Core Web Vitals.', failures }, null, 2));
-  console.log(`Browser audit passed: ${paths.length} pages, six viewport widths, search, keyboard, breadcrumbs, contribution route, reduced motion and JS-disabled navigation.`);
+  console.log(`Browser audit passed: ${paths.length} pages, six viewport widths, search, keyboard, breadcrumbs, contribution route, reduced motion, JS-disabled navigation and fullscreen Getting Up.`);
 } finally {
   await browser?.close();
   server.closeAllConnections();

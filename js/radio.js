@@ -57,6 +57,7 @@
       const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
       const wrapper = doc.querySelector('.site-wrapper');
       if (!wrapper || !doc.querySelector('.site-header')) throw new Error('Not a wiki page');
+      if (wrapper.querySelector('#play-getting-up')) await import('/games/getting-up/launch.js');
       if (controller.signal.aborted) return;
       if (push) {
         currentKey = 'radio-' + Date.now() + '-' + (++keyNumber);
@@ -92,6 +93,10 @@
     const url = new URL(link.href);
     if (!/^https?:$/.test(url.protocol)) return;
     if (url.origin !== location.origin) {
+      if (wanted) { event.preventDefault(); window.open(url.href, '_blank', 'noopener'); }
+      return;
+    }
+    if (url.pathname === '/games/getting-up/' || url.pathname === '/games/getting-up/index.html') {
       if (wanted) { event.preventDefault(); window.open(url.href, '_blank', 'noopener'); }
       return;
     }
