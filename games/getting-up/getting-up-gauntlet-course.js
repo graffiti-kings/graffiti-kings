@@ -2219,24 +2219,6 @@
     function drawGround(ctx, api) {
       var camX = api.cameraX;
       drawBrickFoundation(ctx, camX);
-      var zoneSurfaceCells = [4, 1, 2, 5, 0, 1, 2, 3, 4];
-      if (ready(art['ground-hazards'])) {
-        for (var fs = 0; fs < floorSolids.length; fs += 1) {
-          var solid = floorSolids[fs];
-          if (!inView(solid.x, solid.w, camX)) continue;
-          var zoneIndex = 0;
-          for (var zi = zones.length - 1; zi >= 0; zi -= 1) {
-            if (solid.x >= zones[zi].x) { zoneIndex = zi; break; }
-          }
-          var tileCell = zoneSurfaceCells[zoneIndex] || 0;
-          var start = Math.max(solid.x, camX - 140);
-          var end = Math.min(solid.x + solid.w, camX + VIEW_W + 140);
-          for (var wx = Math.floor(start / 128) * 128; wx < end; wx += 128) {
-            drawGridCell(ctx, art['ground-hazards'], tileCell,
-              wx - camX, STREET_Y - 10, 132, 42);
-          }
-        }
-      }
       drawPavementKerb(ctx, camX);
       for (var i = 0; i < gaps.length; i += 1) {
         var g = gaps[i];
