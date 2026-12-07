@@ -2366,8 +2366,7 @@
       }
     }
 
-    function drawImageLayer(image, parallax, y, h, fallbackColor) {
-      var offset = -cameraX * parallax;
+    function drawStreetWall(image, y, h, fallbackColor) {
       if (!image) {
         ctx.fillStyle = fallbackColor;
         ctx.fillRect(0, y, WIDTH, h);
@@ -2376,7 +2375,7 @@
       var naturalWidth = image.naturalWidth || WIDTH;
       var naturalHeight = image.naturalHeight || h;
       var tileW = Math.max(1, Math.round(naturalWidth * (h / naturalHeight)));
-      drawRepeatingBackground([image], offset, y, tileW, h, 0, false);
+      drawRepeatingBackground([image], Math.round(-cameraX), y, tileW, h, 0, false);
     }
 
     function drawSkyWallpaper(time) {
@@ -2766,7 +2765,7 @@
         drawTrains(time);
         // The original wall's grass started 41px into a 126px image.
         // Match its visible top and keep the base at y=246 behind the kerb.
-        drawImageLayer(images.wall, 0.58, 187, 59, '#2d2033');
+        drawStreetWall(images.wall, 187, 59, '#2d2033');
       }
       drawStreetLayer();
       // Looking below shifts the road upward; extend the painted roadbed
