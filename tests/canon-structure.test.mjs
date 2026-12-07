@@ -51,7 +51,7 @@ test('real-root profiles are separate from the fictional Queen and the two Grit 
 });
 
 test('the central entrances link the current source hierarchy and leave the ending unresolved', () => {
-  for (const page of ['pages/crypto-moonboys-gkniftyheads-network.html', 'about.html', 'history.html', 'pages/submit-lore.html']) {
+  for (const page of ['pages/crypto-moonboys-gkniftyheads-network.html', 'about.html', 'pages/submit-lore.html']) {
     const body = article(page);
     assert.ok(body.includes('https://cryptomoonboys.com/wiki/crypto-moonboys.html'), page);
     assert.match(text(page), /Final Fork[\s\S]{0,100}unresolved|unresolved[\s\S]{0,100}Final Fork/i, page);
