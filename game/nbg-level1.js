@@ -2764,7 +2764,9 @@
         drawSkylineLayer();
         drawBridgeLayer();
         drawTrains(time);
-        drawImageLayer(images.wall, 0.58, 158, 88, '#2d2033');
+        // The original wall's grass started 41px into a 126px image.
+        // Match its visible top and keep the base at y=246 behind the kerb.
+        drawImageLayer(images.wall, 0.58, 187, 59, '#2d2033');
       }
       drawStreetLayer();
       // Looking below shifts the road upward; extend the painted roadbed
