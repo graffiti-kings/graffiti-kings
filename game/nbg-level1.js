@@ -20,7 +20,7 @@
   });
 
   var ASSET_ROOT = '/game/assets/';
-  var ASSET_MANIFEST = ASSET_ROOT + 'asset-manifest.json?v=20261207-cronx';
+  var ASSET_MANIFEST = ASSET_ROOT + 'asset-manifest.json?v=20261207-grass-wall';
   // All physics, positions, cameras and gameplay remain in 480x270 units.
   // Only the output bitmap is doubled: replacement HD images can now render
   // at greater real detail without changing hitboxes, timings or replay v8.
@@ -2375,7 +2375,7 @@
       }
       var naturalWidth = image.naturalWidth || WIDTH;
       var naturalHeight = image.naturalHeight || h;
-      var tileW = Math.max(WIDTH, Math.round(naturalWidth * (h / naturalHeight)));
+      var tileW = Math.max(1, Math.round(naturalWidth * (h / naturalHeight)));
       drawRepeatingBackground([image], offset, y, tileW, h, 0, false);
     }
 
