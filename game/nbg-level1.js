@@ -20,7 +20,7 @@
   });
 
   var ASSET_ROOT = '/game/assets/';
-  var ASSET_MANIFEST = ASSET_ROOT + 'asset-manifest.json';
+  var ASSET_MANIFEST = ASSET_ROOT + 'asset-manifest.json?v=20261207-cronx';
   // All physics, positions, cameras and gameplay remain in 480x270 units.
   // Only the output bitmap is doubled: replacement HD images can now render
   // at greater real detail without changing hitboxes, timings or replay v8.
@@ -191,17 +191,6 @@
     ['trainFordacity', 'trainPunk', 'trainWaxgod', 'trainKek', 'trainTrash',
       'trainBuzz', 'trainDeliciousagainpeter']
   ];
-  // Burnt CRONX replacement: 3072px transparent 2x2 sheet, four looping fire frames.
-  var CRONX_FIRE_COLUMNS = 2;
-  var CRONX_FIRE_ROWS = 2;
-  var CRONX_FIRE_FRAMES = 4;
-  var CRONX_FIRE_FRAME_MS = 150;
-  var CRONX_FIRE_RENDER_HEIGHT = TRAIN_HEIGHT * 2;
-  var CRONX_FIRE_SOURCE_HEIGHT_RATIO = 0.76;
-  // Generated row two sits 43 source pixels higher after the 2048px resize.
-  // Register those frames back to the shared wheel/rail baseline.
-  var CRONX_FIRE_BASELINE_OFFSETS = [0, 0, 8.5, 8.5];
-
   var BRIDGE_PARALLAX = 0.45;
   var BRIDGE_TILE_WIDTH = 640;        // rendered width per tile (4:1 ratio preserved)
   var BRIDGE_SRC_CROP_START = 0.748;  // skip top 75% (transparent sky)
@@ -2608,23 +2597,7 @@
 
           if (screenX + TRAIN_WIDTH < -20 || screenX > WIDTH + 20) continue;
 
-          if (img === images.trainCronx) {
-            // Each 1536px cell contains the same wrecked car; only fire/smoke changes.
-            // Crop unused transparent space below the train, preserve convoy width,
-            // and bottom-anchor the body to the same bridge rail as every other car.
-            var cronxFrame = Math.floor(time / CRONX_FIRE_FRAME_MS) % CRONX_FIRE_FRAMES;
-            var cronxSourceW = img.naturalWidth / CRONX_FIRE_COLUMNS;
-            var cronxSourceH = img.naturalHeight / CRONX_FIRE_ROWS;
-            var cronxSourceX = cronxFrame % CRONX_FIRE_COLUMNS * cronxSourceW;
-            var cronxSourceY = Math.floor(cronxFrame / CRONX_FIRE_COLUMNS) * cronxSourceH;
-            var cronxCropH = Math.round(cronxSourceH * CRONX_FIRE_SOURCE_HEIGHT_RATIO);
-            ctx.drawImage(img, cronxSourceX, cronxSourceY, cronxSourceW, cronxCropH,
-              screenX, trainY + TRAIN_HEIGHT - CRONX_FIRE_RENDER_HEIGHT +
-                CRONX_FIRE_BASELINE_OFFSETS[cronxFrame],
-              TRAIN_WIDTH, CRONX_FIRE_RENDER_HEIGHT);
-          } else {
-            ctx.drawImage(img, screenX, trainY, TRAIN_WIDTH, TRAIN_HEIGHT);
-          }
+          ctx.drawImage(img, screenX, trainY, TRAIN_WIDTH, TRAIN_HEIGHT);
 
           // Wheel spark positions — bottom of each car
           var wheelY = trainY + TRAIN_HEIGHT - 2;
