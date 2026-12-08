@@ -223,10 +223,10 @@
     coinRow(780, 126, 4, 26, 'small');
     rat(900, 1030);
     // Floating-wall stairway that climbs off the top of the screen.
-    groundWall(1060, 40, 64);
-    wall(1140, 70, 40, 24);
-    wall(1220, -10, 40, 24);
-    wall(1300, -90, 40, 24);
+    wall(1060, F - 64, 40, 64, { ground: true, stairStep: true });
+    wall(1140, 70, 40, 24, { stairStep: true });
+    wall(1220, -10, 40, 24, { stairStep: true });
+    wall(1300, -90, 40, 24, { stairStep: true });
     coin(1160, 46, 'small', 'stairway');
     coin(1240, -34, 'small', 'stairway');
     coin(1320, -114, 'medium', 'stairway');
@@ -632,7 +632,10 @@
       if (img === art['atlas-night']) return ATLAS_LAYOUTS.night;
       return null;
     }
-    function drawAtlasFrame(ctx, img, row, rows, frame, frames, x, y, w, h) {
+    // Transparent margins around the solid caps in the wall row (350 × 134).
+    var STAIR_STEP_TRIM = { left: 15 / 350, right: 24 / 350, top: 21 / 134 };
+
+    function drawAtlasFrame(ctx, img, row, rows, frame, frames, x, y, w, h, trim) {
       if (!ready(img)) return false;
       var layout = atlasLayoutFor(img);
       var sx, sy, sw, sh;
@@ -651,6 +654,12 @@
         sh = img.naturalHeight / rows;
         sx = frame * sw;
         sy = row * sh;
+      }
+      if (trim) {
+        sx += sw * trim.left;
+        sy += sh * trim.top;
+        sw *= 1 - trim.left - trim.right;
+        sh *= 1 - trim.top;
       }
       ctx.save();
       ctx.imageSmoothingEnabled = false;
@@ -2304,7 +2313,7 @@
         var wx = Math.round(w.x - camX);
         var wy = w.y + OFFSET_Y;
         if (drawAtlasFrame(ctx, structureAtlas, 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
-          wx, wy, w.w, w.h)) {}
+          wx, wy, w.w, w.h, w.stairStep ? STAIR_STEP_TRIM : null)) {}
         else if (ready(wimg)) {
           for (var by = 0; by < w.h; by += 32) {
             var bh = Math.min(32, w.h - by);
