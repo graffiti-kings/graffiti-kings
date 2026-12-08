@@ -801,7 +801,6 @@
       { a: 'ground-zones-b', c: 2, x:10450, b: F, w: 62,  h: 128 },
       { a: 'ground-zones-b', c: 3, x:11200, b: F, w: 78,  h: 118 },
       { a: 'ground-zones-b', c: 7, x:13800, b: F, w: 92,  h: 66 },
-      { a: 'ground-zones-b', c: 8, x:14180, b: F, w: 62,  h: 92 },
       { a: 'ground-zones-b', c:15, x:21680, b: F, w: 176, h: 198 },
       { a: 'ground-pickups', c:14, x: 3650, b: F, w: 46, h: 34 }
     ];
