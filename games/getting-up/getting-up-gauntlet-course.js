@@ -214,10 +214,10 @@
     coinRow(780, 126, 4, 26, 'small');
     rat(900, 1030);
     // Floating-wall stairway that climbs off the top of the screen.
-    wall(1060, F - 64, 40, 64, { ground: true, stairStep: true });
-    wall(1140, 70, 40, 24, { stairStep: true });
-    wall(1220, -10, 40, 24, { stairStep: true });
-    wall(1300, -90, 40, 24, { stairStep: true });
+    groundWall(1060, 40, 64);
+    wall(1140, 70, 40, 24);
+    wall(1220, -10, 40, 24);
+    wall(1300, -90, 40, 24);
     coin(1160, 46, 'small', 'stairway');
     coin(1240, -34, 'small', 'stairway');
     coin(1320, -114, 'medium', 'stairway');
@@ -621,7 +621,7 @@
       return null;
     }
     // Transparent margins around the solid caps in the wall row (350 × 134).
-    var STAIR_STEP_TRIM = { left: 15 / 350, right: 24 / 350, top: 21 / 134 };
+    var WALL_CAP_TRIM = { left: 15 / 350, right: 24 / 350, top: 21 / 134 };
 
     function drawAtlasFrame(ctx, img, row, rows, frame, frames, x, y, w, h, trim) {
       if (!ready(img)) return false;
@@ -656,6 +656,17 @@
       ctx.restore();
       return true;
     }
+    // Height of the walkable deck inside each source cell, below its trim and rails.
+    var LANDING_CAPS = {
+      0: [45, 45, 60, 50, 48, 45],
+      2: [33, 32, 32, 32, 32]
+    };
+    function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
+      var cap = LANDING_CAPS[row][frame];
+      var y = surfaceY - Math.round(cap * h / ATLAS_LAYOUTS.structures.rows[row].h);
+      return drawAtlasFrame(ctx, art['atlas-structures'], row, 5, frame, LANDING_CAPS[row].length, x, y, w, h);
+    }
+
     function atlasLoop(t, frames, frameMs) { return Math.floor(t / frameMs) % frames; }
     function drawAtlasStrip(ctx, img, nx, ny, nw, nh, frame, frames, x, y, w, h) {
       if (!ready(img)) return false;
@@ -1572,8 +1583,7 @@
         var p = A.platforms[i];
         if (!inView(p.x, p.w, camX)) continue;
         x = Math.round(p.x - camX); y = p.y + OFFSET_Y;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 0, 5, atlasLoop(t + p.x, 6, 420), 6,
-          x, y - 18, p.w, p.h + 28)) {}
+        if (drawLandingFrame(ctx, 0, atlasLoop(t + p.x, 6, 420), x, y, p.w, p.h + 28)) {}
         else if (ready(girder)) drawTiled(ctx, girder, x, y, p.w, p.h, 48);
         else { ctx.fillStyle = '#7a86a8'; ctx.fillRect(x, y, p.w, p.h); }
       }
@@ -1583,7 +1593,7 @@
         if (!inView(w.x, w.w, camX)) continue;
         x = Math.round(w.x - camX); y = w.y + OFFSET_Y;
         if (drawAtlasFrame(ctx, art['atlas-structures'], 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
-          x, y, w.w, w.h)) {}
+          x, y, w.w, w.h, WALL_CAP_TRIM)) {}
         else if (ready(wimg)) {
           for (var by = 0; by < w.h; by += 32) for (var bx = 0; bx < w.w; bx += 32) {
             var bw = Math.min(32, w.w - bx), bh = Math.min(32, w.h - by);
@@ -1598,8 +1608,7 @@
         x = Math.round(cr.x - camX) + (cr.state === 'shaking' ? Math.round(Math.sin(t / 18) * 2) : 0);
         y = cr.y + OFFSET_Y;
         var crFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 2, 5, crFrame, 8,
-          x, y - 12, cr.w, cr.h + 22)) {}
+        if (drawLandingFrame(ctx, 2, crFrame, x, y, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, x, y, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(x, y, cr.w, cr.h); }
       }
@@ -2235,7 +2244,7 @@
         var wx = Math.round(w.x - camX);
         var wy = w.y + OFFSET_Y;
         if (drawAtlasFrame(ctx, structureAtlas, 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
-          wx, wy, w.w, w.h, w.stairStep ? STAIR_STEP_TRIM : null)) {}
+          wx, wy, w.w, w.h, WALL_CAP_TRIM)) {}
         else if (ready(wimg)) {
           for (var by = 0; by < w.h; by += 32) {
             var bh = Math.min(32, w.h - by);
@@ -2260,8 +2269,7 @@
         var cy = cr.y + OFFSET_Y;
         if (cr.state === 'gone') continue;
         var groundCrFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawAtlasFrame(ctx, structureAtlas, 2, 5, groundCrFrame, 8,
-          cx, cy - 12, cr.w, cr.h + 22)) {}
+        if (drawLandingFrame(ctx, 2, groundCrFrame, cx, cy, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, cx, cy, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(cx, cy, cr.w, cr.h); }
       }
