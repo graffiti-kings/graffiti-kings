@@ -584,7 +584,7 @@
       structures: { w: 2172, h: 724, rows: [
         { y: 0, h: 160, fw: 350, c: [190,550,915,1275,1635,1995] },
         { y: 145, h: 190, fw: 350, c: [190,550,915,1275,1635,1995] },
-        { y: 315, h: 160, fw: 310, c: [175,460,745,1030,1315,1585,1840,2050] },
+        null,
         { y: 455, h: 165, fw: 350, c: [190,550,915,1275,1635,1995] },
         { y: 590, h: 134, fw: 350, c: [190,550,915,1275,1635,1995] }
       ] },
@@ -659,13 +659,39 @@
     // Height of the walkable deck inside each source cell, below its trim and rails.
     var LANDING_CAPS = {
       0: [45, 45, 60, 50, 48, 45],
-      1: [51, 67, 96, 96, 51, 57],
-      2: [33, 32, 32, 32, 32]
+      1: [51, 67, 96, 96, 51, 57]
     };
     function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
       var cap = LANDING_CAPS[row][frame];
       var y = surfaceY - Math.round(cap * h / ATLAS_LAYOUTS.structures.rows[row].h);
       return drawAtlasFrame(ctx, art['atlas-structures'], row, 5, frame, LANDING_CAPS[row].length, x, y, w, h);
+    }
+
+    // Each crumble pose has its own width. The wide grid cells reached into
+    // the next pose and the row below, leaving stray pixels beside the ledge.
+    var CRUMBLE_CROPS = [
+      { left: 16, right: 258, cap: 33 },
+      { left: 296, right: 523, cap: 32 },
+      { left: 553, right: 805, cap: 32 },
+      { left: 839, right: 1058, cap: 32 },
+      { left: 1107, right: 1327, cap: 32 }
+    ];
+
+    function drawCrumbleFrame(ctx, frame, x, surfaceY, w, h) {
+      var img = art['atlas-structures'];
+      if (!ready(img)) return false;
+      var crop = CRUMBLE_CROPS[frame];
+      var scaleX = img.naturalWidth / ATLAS_LAYOUTS.structures.w;
+      var scaleY = img.naturalHeight / ATLAS_LAYOUTS.structures.h;
+      var sourceHeight = 134;
+      var height = Math.round(h * sourceHeight / 160);
+      var y = surfaceY - Math.round(crop.cap * height / sourceHeight);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, crop.left * scaleX, 315 * scaleY,
+        (crop.right - crop.left) * scaleX, sourceHeight * scaleY, x, y, w, height);
+      ctx.restore();
+      return true;
     }
 
     function drawBouncePad(ctx, x, y, width, age) {
@@ -1694,7 +1720,7 @@
         x = Math.round(cr.x - camX) + (cr.state === 'shaking' ? Math.round(Math.sin(t / 18) * 2) : 0);
         y = cr.y + OFFSET_Y;
         var crFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawLandingFrame(ctx, 2, crFrame, x, y, cr.w, cr.h + 22)) {}
+        if (drawCrumbleFrame(ctx, crFrame, x, y, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, x, y, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(x, y, cr.w, cr.h); }
       }
@@ -2335,7 +2361,7 @@
         var cy = cr.y + OFFSET_Y;
         if (cr.state === 'gone') continue;
         var groundCrFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawLandingFrame(ctx, 2, groundCrFrame, cx, cy, cr.w, cr.h + 22)) {}
+        if (drawCrumbleFrame(ctx, groundCrFrame, cx, cy, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, cx, cy, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(cx, cy, cr.w, cr.h); }
       }
