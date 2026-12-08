@@ -3189,6 +3189,7 @@
       var drawHeight = frameMeta.renderHeight;
       var drawX = x - Math.round((drawWidth - player.w) / 2);
       var visualFootY = y + player.h + PLAYER_VISUAL_OFFSET_Y;
+      if (player.grounded && player.groundTile) visualFootY += player.groundTile.playerFootOffsetY || 0;
       var drawY = Math.round(visualFootY - drawHeight + frameMeta.renderOffsetY + frameOffsetY);
       var playerScale = courseExt && courseExt.playerScale ? courseExt.playerScale(courseApi) : 1;
       if (playerScale !== 1) {
