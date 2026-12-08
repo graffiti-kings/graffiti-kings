@@ -37,6 +37,7 @@
     var VIEW_W = env.WIDTH;
     var VIEW_H = env.HEIGHT;
     var STREET_Y = env.STREET_Y;
+    var PAVEMENT_HEIGHT = 16;
     var TIERS = env.COIN_TIERS;
     var TAU = Math.PI * 2;
 
@@ -709,7 +710,11 @@
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
-    loadArt('brick-foundation', ART + 'brick-foundation-runtime.webp');
+    var undergroundPanels = [1, 2, 3].map(function (number) {
+      var key = 'underground-city-0' + number;
+      loadArt(key, ART + key + '-runtime.webp');
+      return art[key];
+    });
     loadArt('roadwork-barrier', ART + 'roadwork-barrier-runtime.webp');
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
@@ -2168,38 +2173,35 @@
       }
     }
 
-    var brickFoundationPattern;
+    function drawUndergroundCity(ctx, camX) {
+      var top = STREET_Y + PAVEMENT_HEIGHT;
+      var depth = VIEW_H + env.CAMERA_LOOK_DOWN_MAX_Y - top;
+      ctx.fillStyle = '#09080d';
+      ctx.fillRect(0, top, VIEW_W, depth + 2);
+      if (!undergroundPanels.every(ready)) return;
 
-    function drawBrickFoundation(ctx, camX) {
-      var sprite = art['brick-foundation'];
-      if (!ready(sprite)) return;
-      if (!brickFoundationPattern) brickFoundationPattern = ctx.createPattern(sprite, 'repeat');
-      if (!brickFoundationPattern) return;
-
-      var top = STREET_Y + 2;
-      var depth = VIEW_H - top + env.CAMERA_LOOK_DOWN_MAX_Y + 2;
-      var tileSize = 64;
-      var offset = camX % tileSize;
-      var scale = tileSize / sprite.naturalWidth;
-      ctx.save();
-      // Keep the masonry fixed to world coordinates as the camera scrolls.
-      ctx.translate(-offset, top);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = brickFoundationPattern;
-      ctx.fillRect(offset / scale, 0, VIEW_W / scale, depth / scale);
-      ctx.restore();
-
-      var shade = ctx.createLinearGradient(0, top, 0, top + depth);
-      shade.addColorStop(0, 'rgba(12, 8, 10, 0.10)');
-      shade.addColorStop(1, 'rgba(12, 8, 10, 0.45)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, top, VIEW_W, depth);
+      var count = undergroundPanels.length;
+      var offset = Math.round(-camX);
+      var tile = Math.floor(-offset / VIEW_W);
+      // Reflect the whole strip on alternating passes so its outer edges also join.
+      for (var x = tile * VIEW_W + offset; x < VIEW_W; x += VIEW_W, tile += 1) {
+        var index = tile % (count * 2);
+        if (index < count) {
+          ctx.drawImage(undergroundPanels[index], x, top, VIEW_W, depth);
+        } else {
+          ctx.save();
+          ctx.translate(x + VIEW_W, top);
+          ctx.scale(-1, 1);
+          ctx.drawImage(undergroundPanels[count * 2 - 1 - index], 0, 0, VIEW_W, depth);
+          ctx.restore();
+        }
+      }
     }
 
     function drawPavementKerb(ctx, camX) {
       var sprite = art['pavement-kerb'];
       if (!ready(sprite)) return;
-      var height = 16;
+      var height = PAVEMENT_HEIGHT;
       var width = height * sprite.naturalWidth / sprite.naturalHeight;
 
       for (var i = 0; i < floorSolids.length; i += 1) {
@@ -2223,7 +2225,7 @@
 
     function drawGround(ctx, api) {
       var camX = api.cameraX;
-      drawBrickFoundation(ctx, camX);
+      drawUndergroundCity(ctx, camX);
       drawPavementKerb(ctx, camX);
       for (var i = 0; i < gaps.length; i += 1) {
         var g = gaps[i];
