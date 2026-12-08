@@ -2234,26 +2234,27 @@
 
     function drawGround(ctx, api) {
       var camX = api.cameraX;
+      var pitTop = F + OFFSET_Y;
+      var edgeY = STREET_Y + 2;
       drawUndergroundCity(ctx, camX);
       drawPavementKerb(ctx, camX);
       for (var i = 0; i < gaps.length; i += 1) {
         var g = gaps[i];
         if (!inView(g[0], g[1], camX)) continue;
         var x = Math.round(g[0] - camX);
-        var top = STREET_Y + 2;
-        var grad = ctx.createLinearGradient(0, top, 0, top + 120);
+        var grad = ctx.createLinearGradient(0, pitTop, 0, pitTop + 120);
         grad.addColorStop(0, '#050509');
         grad.addColorStop(1, '#000000');
         ctx.fillStyle = grad;
-        ctx.fillRect(x, top, g[1], VIEW_H - top + env.CAMERA_LOOK_DOWN_MAX_Y + 700);
+        ctx.fillRect(x, pitTop, g[1], VIEW_H - pitTop + env.CAMERA_LOOK_DOWN_MAX_Y + 700);
         if (ready(art['ground-hazards'])) {
-          drawGridCell(ctx, art['ground-hazards'], 8, x - 34, top - 24, 54, 62);
-          drawGridCell(ctx, art['ground-hazards'], 9, x + g[1] - 20, top - 24, 54, 62, true);
+          drawGridCell(ctx, art['ground-hazards'], 8, x - 34, edgeY - 24, 54, 62);
+          drawGridCell(ctx, art['ground-hazards'], 9, x + g[1] - 20, edgeY - 24, 54, 62, true);
         } else {
           for (var s = 0; s < 2; s += 1) {
             var ex = s === 0 ? x - 3 : x + g[1] - 1;
             ctx.fillStyle = '#ffd400';
-            ctx.fillRect(ex, top - 2, 4, 26);
+            ctx.fillRect(ex, edgeY - 2, 4, 26);
           }
         }
       }
