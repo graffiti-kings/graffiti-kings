@@ -214,10 +214,10 @@
     coinRow(780, 126, 4, 26, 'small');
     rat(900, 1030);
     // Floating-wall stairway that climbs off the top of the screen.
-    wall(1060, F - 64, 40, 64, { ground: true, stairStep: true });
-    wall(1140, 70, 40, 24, { stairStep: true });
-    wall(1220, -10, 40, 24, { stairStep: true });
-    wall(1300, -90, 40, 24, { stairStep: true });
+    groundWall(1060, 40, 64);
+    wall(1140, 70, 40, 24);
+    wall(1220, -10, 40, 24);
+    wall(1300, -90, 40, 24);
     coin(1160, 46, 'small', 'stairway');
     coin(1240, -34, 'small', 'stairway');
     coin(1320, -114, 'medium', 'stairway');
@@ -621,7 +621,7 @@
       return null;
     }
     // Transparent margins around the solid caps in the wall row (350 × 134).
-    var STAIR_STEP_TRIM = { left: 15 / 350, right: 24 / 350, top: 21 / 134 };
+    var WALL_CAP_TRIM = { left: 15 / 350, right: 24 / 350, top: 21 / 134 };
 
     function drawAtlasFrame(ctx, img, row, rows, frame, frames, x, y, w, h, trim) {
       if (!ready(img)) return false;
@@ -655,6 +655,29 @@
         Math.round(x), Math.round(y), Math.round(w), Math.round(h));
       ctx.restore();
       return true;
+    }
+    // Height of the walkable deck inside each source cell, below its trim and rails.
+    var LANDING_CAPS = {
+      0: [45, 45, 60, 50, 48, 45],
+      1: [51, 67, 96, 96, 51, 57],
+      2: [33, 32, 32, 32, 32]
+    };
+    function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
+      var cap = LANDING_CAPS[row][frame];
+      var y = surfaceY - Math.round(cap * h / ATLAS_LAYOUTS.structures.rows[row].h);
+      return drawAtlasFrame(ctx, art['atlas-structures'], row, 5, frame, LANDING_CAPS[row].length, x, y, w, h);
+    }
+
+    function drawBouncePad(ctx, x, y, width, age) {
+      var squash = age < 160 ? 4 : 0;
+      var frame = age < 360 ? Math.min(5, Math.floor(age / 60)) : 0;
+      if (drawLandingFrame(ctx, 1, frame, x, y, width, 24 - squash)) return;
+      var img = art['bounce-pad'];
+      if (ready(img)) ctx.drawImage(img, x, y, width, 12 - squash);
+      else {
+        ctx.fillStyle = '#ff2fd0';
+        ctx.fillRect(x, y, width, 12 - squash);
+      }
     }
     function atlasLoop(t, frames, frameMs) { return Math.floor(t / frameMs) % frames; }
     function drawAtlasStrip(ctx, img, nx, ny, nw, nh, frame, frames, x, y, w, h) {
@@ -720,7 +743,8 @@
     loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
     loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
     ['ruby', 'emerald', 'sapphire', 'diamond'].forEach(function (k) { loadArt('gem-' + k, TEMP + 'gem-' + k + '.svg'); });
-    ['time-crystal', 'bounce-pad', 'laser-emitter', 'wall-block', 'crumble-platform',
+    loadArt('laser-drone', ART + 'laser-drone-runtime.webp');
+    ['time-crystal', 'bounce-pad', 'wall-block', 'crumble-platform',
       'flame-vent', 'tag-spot', 'night-train-tag', 'sky-girder', 'drone'].forEach(function (k) { loadArt(k, TEMP + k + '.svg'); });
     ['bunny', 'skull', 'heart-skull', 'crown'].forEach(function (k) { loadArt('relic-' + k, ART + 'relic-' + k + '-runtime.webp'); });
     ['danger', 'keep-out'].forEach(function (k) { loadArt('sign-' + k, ART + 'sign-' + k + '-runtime.webp'); });
@@ -745,7 +769,6 @@
       { a: 'ground-zones-a', c: 0, x: 120,  b: F, w: 150, h: 112 },
       { a: 'ground-zones-a', c: 5, x: 2730, b: F, w: 54,  h: 48 },
       { a: 'ground-zones-a', c: 9, x: 5050, b: F, w: 62,  h: 98 },
-      { a: 'ground-zones-a', c:10, x: 5740, b: F, w: 92,  h: 60 },
       { a: 'ground-zones-a', c:11, x: 6350, b: F, w: 88,  h: 116 },
       { a: 'ground-zones-a', c:13, x: 7440, b: F, w: 78,  h: 84 },
       { a: 'ground-zones-a', c:15, x: 8860, b: F, w: 62,  h: 80 },
@@ -805,6 +828,16 @@
         drawGridCell(ctx, art[p.a], p.c, p.x - camX, p.b + OFFSET_Y - p.h, p.w, p.h);
       }
       drawRoadworkBarrier(ctx, camX, api.runElapsedMs);
+      var rubble = art['ground-zones-a'];
+      var rubbleWidth = 40.5;
+      var rubbleX = 5786 - rubbleWidth / 2;
+      if (ready(rubble) && inView(rubbleX, rubbleWidth, camX)) {
+        // Crop the wreckage out of its padded cell and sit it on the pavement.
+        var scaleX = rubble.naturalWidth / 1024;
+        var scaleY = rubble.naturalHeight / 1024;
+        ctx.drawImage(rubble, 520 * scaleX, 619 * scaleY, 234 * scaleX, 104 * scaleY,
+          Math.round(rubbleX - camX), F + OFFSET_Y - 18, rubbleWidth, 18);
+      }
     }
 
     function drawCourseHazard(ctx, api, hazard) {
@@ -815,14 +848,32 @@
       return true;
     }
 
-    function drawCourseCrate(ctx, api, crate, t) {
-      if (!ready(art['ground-pickups'])) return false;
-      var cell = 11 + Math.abs(Math.floor(crate.x / 100)) % 3;
-      var size = 36;
-      drawGridCell(ctx, art['ground-pickups'], cell,
-        crate.x - api.cameraX - (size - crate.w) / 2,
-        crate.y + OFFSET_Y + crate.h - size, size, size);
+    // Opaque casing bounds within the 256px cells for standable props.
+    var SOLID_PICKUP_CROPS = {
+      5: [36, 46, 187, 175],
+      7: [36, 48, 187, 175],
+      11: [27, 35, 205, 192],
+      12: [24, 31, 206, 190]
+    };
+
+    function drawSolidPickup(ctx, api, item, cell) {
+      var img = art['ground-pickups'];
+      if (!ready(img)) return false;
+      var crop = SOLID_PICKUP_CROPS[cell];
+      var sx = img.naturalWidth / 1024;
+      var sy = img.naturalHeight / 1024;
+      ctx.save();
+      if (item.opened) ctx.globalAlpha = 0.72;
+      ctx.drawImage(img, (cell % 4 * 256 + crop[0]) * sx,
+        (Math.floor(cell / 4) * 256 + crop[1]) * sy, crop[2] * sx, crop[3] * sy,
+        Math.round(item.x - api.cameraX), item.y + OFFSET_Y, item.w, item.h);
+      ctx.restore();
       return true;
+    }
+
+    function drawCourseCrate(ctx, api, crate) {
+      var cell = 11 + Math.abs(Math.floor(crate.x / 100)) % 2;
+      return drawSolidPickup(ctx, api, crate, cell);
     }
 
     function drawCourseSpeedBox(ctx, api, box, t) {
@@ -836,13 +887,15 @@
     }
 
     function drawCourseRewardBox(ctx, api, box) {
+      // An opened solid box still supports the player; keep its casing visible.
+      if (box.mode === 'solid') return drawSolidPickup(ctx, api, box, box.type === 'star' ? 5 : 7);
       if (!ready(art['ground-pickups'])) return false;
       var cell = box.type === 'star' ? (box.opened ? 6 : 5) : (box.opened ? 8 : 7);
       var size = 38;
       drawGridCell(ctx, art['ground-pickups'], cell,
         box.x - api.cameraX - (size - box.w) / 2,
         box.y + OFFSET_Y + box.h - size, size, size, false,
-        box.opened && box.mode !== 'solid' ? 0.55 : 1);
+        box.opened ? 0.55 : 1);
       return true;
     }
 
@@ -1033,6 +1086,50 @@
       var local = (t + item.phase) % item.period;
       return local >= item.period - 350;
     }
+    function drawLaserDrone(ctx, laser, camX, time, signal) {
+      var x = Math.round(laser.x + 16 - camX);
+      var y = laser.y0 + OFFSET_Y;
+      var bottom = laser.y1 + OFFSET_Y;
+      var active = cycleOn(laser, time);
+      var warning = !active && cycleWarn(laser, time);
+      var motion = !reducedMotion || !reducedMotion.matches;
+      var hover = motion ? Math.round(1.5 + 1.5 * Math.sin((time + laser.x) / 180)) : 0;
+      var nozzle = y - hover;
+      if (active) {
+        ctx.fillStyle = signal ? 'rgba(60,255,140,0.3)' : 'rgba(255,40,40,0.35)';
+        ctx.fillRect(x - 7, nozzle, 14, bottom - nozzle);
+        ctx.fillStyle = signal ? '#3cff8c' : '#ff3b3b';
+        ctx.fillRect(x - 3, nozzle, 6, bottom - nozzle);
+        ctx.fillStyle = signal ? '#e0ffe9' : '#ffd0d0';
+        ctx.fillRect(x - 1, nozzle, 2, bottom - nozzle);
+      } else if (warning) {
+        ctx.save();
+        ctx.globalAlpha = !motion || Math.floor(time / 70) % 2 ? 0.5 : 0.16;
+        ctx.fillStyle = signal ? '#3cff8c' : '#ff3b3b';
+        ctx.fillRect(x - 1, nozzle, 2, bottom - nozzle);
+        ctx.restore();
+      }
+
+      var drone = art['laser-drone'];
+      var width = 44;
+      if (ready(drone)) {
+        var height = width * drone.naturalHeight / drone.naturalWidth;
+        ctx.drawImage(drone, x - width / 2, nozzle - height, width, height);
+      } else {
+        ctx.fillStyle = '#303947';
+        ctx.fillRect(x - 18, nozzle - 12, 36, 8);
+        ctx.fillRect(x - 5, nozzle - 4, 10, 4);
+      }
+      if (active || warning) {
+        ctx.fillStyle = signal ? '#8dffbb' : '#ffe1d9';
+        ctx.fillRect(x - 2, nozzle - 3, 4, 3);
+      }
+      if (!signal) {
+        ctx.fillStyle = '#1d1f29';
+        ctx.fillRect(x - 8, bottom - 4, 16, 6);
+      }
+    }
+
     function laserRect(l) { return { x: l.x + 12, y: l.y0, w: 8, h: l.y1 - l.y0 }; }
     function ventRect(v) { return { x: v.x + 6, y: v.baseY - v.h, w: 20, h: v.h }; }
     function pickupRect(o, r) { return { x: o.x - r, y: o.y - r, w: r * 2, h: r * 2 }; }
@@ -1572,8 +1669,7 @@
         var p = A.platforms[i];
         if (!inView(p.x, p.w, camX)) continue;
         x = Math.round(p.x - camX); y = p.y + OFFSET_Y;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 0, 5, atlasLoop(t + p.x, 6, 420), 6,
-          x, y - 18, p.w, p.h + 28)) {}
+        if (drawLandingFrame(ctx, 0, atlasLoop(t + p.x, 6, 420), x, y, p.w, p.h + 28)) {}
         else if (ready(girder)) drawTiled(ctx, girder, x, y, p.w, p.h, 48);
         else { ctx.fillStyle = '#7a86a8'; ctx.fillRect(x, y, p.w, p.h); }
       }
@@ -1583,7 +1679,7 @@
         if (!inView(w.x, w.w, camX)) continue;
         x = Math.round(w.x - camX); y = w.y + OFFSET_Y;
         if (drawAtlasFrame(ctx, art['atlas-structures'], 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
-          x, y, w.w, w.h)) {}
+          x, y, w.w, w.h, WALL_CAP_TRIM)) {}
         else if (ready(wimg)) {
           for (var by = 0; by < w.h; by += 32) for (var bx = 0; bx < w.w; bx += 32) {
             var bw = Math.min(32, w.w - bx), bh = Math.min(32, w.h - by);
@@ -1598,23 +1694,15 @@
         x = Math.round(cr.x - camX) + (cr.state === 'shaking' ? Math.round(Math.sin(t / 18) * 2) : 0);
         y = cr.y + OFFSET_Y;
         var crFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 2, 5, crFrame, 8,
-          x, y - 12, cr.w, cr.h + 22)) {}
+        if (drawLandingFrame(ctx, 2, crFrame, x, y, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, x, y, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(x, y, cr.w, cr.h); }
       }
-      var pimg = art['bounce-pad'];
       for (i = 0; i < A.pads.length; i += 1) {
         var pd = A.pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
-        var squash = t - (pd.lastBounceAt || -9999) < 160 ? 4 : 0;
-        x = Math.round(pd.x - camX); y = pd.y + OFFSET_Y - 4 + squash;
         var padAge = t - (pd.lastBounceAt || -9999);
-        var padFrame = padAge < 360 ? Math.min(5, Math.floor(padAge / 60)) : 0;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 1, 5, padFrame, 6,
-          x, y - 8, pd.w, 24 - squash)) {}
-        else if (ready(pimg)) ctx.drawImage(pimg, x, y, pd.w, 12 - squash);
-        else { ctx.fillStyle = '#ff2fd0'; ctx.fillRect(x, y, pd.w, 12 - squash); }
+        drawBouncePad(ctx, Math.round(pd.x - camX), pd.y + OFFSET_Y, pd.w, padAge);
       }
       // Low gantry beams with hangers running up off-screen.
       for (i = 0; i < A.beams.length; i += 1) {
@@ -1632,26 +1720,10 @@
         ctx.fillStyle = '#5a6070';
         ctx.fillRect(x, y + 8, bm.w, bm.h - 8);
       }
-      // Signal lasers.
-      var limg = art['laser-emitter'];
+      // Signal laser drones.
       for (i = 0; i < A.sigLasers.length; i += 1) {
         var sl = A.sigLasers[i];
-        if (!inView(sl.x, 32, camX)) continue;
-        x = Math.round(sl.x - camX);
-        var y0 = sl.y0 + OFFSET_Y, y1 = sl.y1 + OFFSET_Y;
-        if (cycleOn(sl, t)) {
-          ctx.fillStyle = 'rgba(60,255,140,0.3)'; ctx.fillRect(x + 9, y0, 14, y1 - y0);
-          ctx.fillStyle = '#3cff8c'; ctx.fillRect(x + 13, y0, 6, y1 - y0);
-          ctx.fillStyle = '#e0ffe9'; ctx.fillRect(x + 15, y0, 2, y1 - y0);
-        } else if (cycleWarn(sl, t)) {
-          ctx.fillStyle = Math.floor(t / 70) % 2 ? 'rgba(60,255,140,0.55)' : 'rgba(60,255,140,0.15)';
-          ctx.fillRect(x + 15, y0, 2, y1 - y0);
-        }
-        var laserFrame = cycleOn(sl, t) ? 5 : cycleWarn(sl, t) ? 3 : 0;
-        if (drawAtlasFrame(ctx, art['atlas-hazards'], 1, 5, laserFrame, 7,
-          x - 4, y0 - 28, 40, 30)) {}
-        else if (ready(limg)) ctx.drawImage(limg, x, y0 - 20, 32, 20);
-        else { ctx.fillStyle = '#1d1f29'; ctx.fillRect(x, y0 - 20, 32, 20); }
+        if (inView(sl.x, 32, camX)) drawLaserDrone(ctx, sl, camX, t, true);
       }
       // Drones.
       var dimg = art['drone'];
@@ -1937,7 +2009,7 @@
         if (img) ctx.drawImage(img, cx, CAR_SCREEN_Y, car.w, CAR_H);
         else {
           ctx.fillStyle = '#3b4a7a';
-          ctx.fillRect(cx, CAR_SCREEN_Y + 12, car.w, CAR_H - 20);
+          ctx.fillRect(cx, car.y + OFFSET_Y, car.w, CAR_H - 20);
           ctx.fillStyle = '#ffe45a';
           ctx.font = 'bold 7px Courier New';
           ctx.fillText('TEMP CARRIAGE', cx + 6, CAR_SCREEN_Y + 30);
@@ -2022,8 +2094,11 @@
         if (!blink) {
           var perchFrame = night.phase === 'perch' ?
             Math.min(6, Math.floor((t - night.perchAt) / Math.max(1, NT.perchMs / 7))) : 0;
+          // Anchor the painted walkway, below the rails and lamps, to the landing plane.
+          var perchHeight = pr.h + 36;
+          var perchDeckOffset = Math.round(104 * perchHeight / ATLAS_LAYOUTS.night.rows[2].h);
           if (!drawAtlasFrame(ctx, art['atlas-night'], 2, 6, perchFrame, 7,
-            prx - 12, pry - 30, pr.w + 24, pr.h + 36)) {
+            prx - 12, pry - perchDeckOffset, pr.w + 24, perchHeight)) {
             if (ready(art['sky-girder'])) drawTiled(ctx, art['sky-girder'], prx, pry, pr.w, pr.h, 48);
             else { ctx.fillStyle = '#2e8f9e'; ctx.fillRect(prx, pry, pr.w, pr.h); }
           }
@@ -2235,7 +2310,7 @@
         var wx = Math.round(w.x - camX);
         var wy = w.y + OFFSET_Y;
         if (drawAtlasFrame(ctx, structureAtlas, 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
-          wx, wy, w.w, w.h, w.stairStep ? STAIR_STEP_TRIM : null)) {}
+          wx, wy, w.w, w.h, WALL_CAP_TRIM)) {}
         else if (ready(wimg)) {
           for (var by = 0; by < w.h; by += 32) {
             var bh = Math.min(32, w.h - by);
@@ -2260,25 +2335,18 @@
         var cy = cr.y + OFFSET_Y;
         if (cr.state === 'gone') continue;
         var groundCrFrame = cr.state === 'shaking' ? Math.min(4, 1 + Math.floor((t - cr.at) / 90)) : 0;
-        if (drawAtlasFrame(ctx, structureAtlas, 2, 5, groundCrFrame, 8,
-          cx, cy - 12, cr.w, cr.h + 22)) {}
+        if (drawLandingFrame(ctx, 2, groundCrFrame, cx, cy, cr.w, cr.h + 22)) {}
         else if (ready(cimg)) ctx.drawImage(cimg, cx, cy, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(cx, cy, cr.w, cr.h); }
       }
       // Bounce pads.
-      var pimg = art['bounce-pad'];
       for (i = 0; i < pads.length; i += 1) {
         var pd = pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
-        var squash = t - (pd.lastBounceAt || -9999) < 160 ? 4 : 0;
         var px = Math.round(pd.x - camX);
-        var py = pd.y + OFFSET_Y - 4 + squash;
+        var py = pd.y + OFFSET_Y;
         var groundPadAge = t - (pd.lastBounceAt || -9999);
-        var groundPadFrame = groundPadAge < 360 ? Math.min(5, Math.floor(groundPadAge / 60)) : 0;
-        if (drawAtlasFrame(ctx, structureAtlas, 1, 5, groundPadFrame, 6,
-          px, py - 8, pd.w, 24 - squash)) {}
-        else if (ready(pimg)) ctx.drawImage(pimg, px, py, pd.w, 12 - squash);
-        else { ctx.fillStyle = '#ff2fd0'; ctx.fillRect(px, py, pd.w, 12 - squash); }
+        drawBouncePad(ctx, px, py, pd.w, groundPadAge);
         if (groundPadAge >= 0 && groundPadAge < 420) {
           drawAtlasStrip(ctx, art['atlas-vfx'], 0, 0, 0.23, 0.25,
             Math.min(4, Math.floor(groundPadAge / 84)), 5,
@@ -2304,36 +2372,10 @@
           ctx.fillRect(vx + 4, vy - 4, 24, 4);
         }
       }
-      // Lasers (street-level; hidden while the night train owns the bridge view).
-      var limg = art['laser-emitter'];
+      // Street laser drones are hidden while the Night Train is active.
       for (i = nightActive() ? lasers.length : 0; i < lasers.length; i += 1) {
         var l = lasers[i];
-        if (!inView(l.x, 32, camX)) continue;
-        var lx = Math.round(l.x - camX);
-        var ly0 = l.y0 + OFFSET_Y;
-        var ly1 = l.y1 + OFFSET_Y;
-        if (cycleOn(l, t)) {
-          ctx.fillStyle = 'rgba(255,40,40,0.35)';
-          ctx.fillRect(lx + 9, ly0, 14, ly1 - ly0);
-          ctx.fillStyle = '#ff3b3b';
-          ctx.fillRect(lx + 13, ly0, 6, ly1 - ly0);
-          ctx.fillStyle = '#ffd0d0';
-          ctx.fillRect(lx + 15, ly0, 2, ly1 - ly0);
-        } else if (cycleWarn(l, t)) {
-          ctx.fillStyle = Math.floor(t / 70) % 2 ? 'rgba(255,60,60,0.55)' : 'rgba(255,60,60,0.15)';
-          ctx.fillRect(lx + 15, ly0, 2, ly1 - ly0);
-        }
-        var streetLaserFrame = cycleOn(l, t) ? 5 : cycleWarn(l, t) ? 3 : 0;
-        if (drawAtlasFrame(ctx, art['atlas-hazards'], 1, 5, streetLaserFrame, 7,
-          lx - 4, ly0 - 28, 40, 30)) {
-        } else if (ready(limg)) {
-          ctx.drawImage(limg, lx, ly0 - 20, 32, 20);
-        } else {
-          ctx.fillStyle = '#1d1f29';
-          ctx.fillRect(lx, ly0 - 20, 32, 20);
-        }
-        ctx.fillStyle = '#1d1f29';
-        ctx.fillRect(lx + 8, ly1 - 4, 16, 6);
+        if (inView(l.x, 32, camX)) drawLaserDrone(ctx, l, camX, t, false);
       }
     }
 
