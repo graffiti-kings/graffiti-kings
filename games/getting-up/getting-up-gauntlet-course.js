@@ -718,6 +718,7 @@
     loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
+    loadArt('checkpoint-flag', ART + 'checkpoint-flag-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
     var undergroundPanels = [1, 2, 3].map(function (number) {
@@ -748,9 +749,7 @@
     var timeBonusMs = 0;
     var currentZone = zones[0].name;
     var courseVfx = [];
-    var zoneTransitionAt = -9999;
-    var zoneTransitionIndex = 0;
-    var respawnVfxAt = -9999;
+    var checkpointNotice = null;
 
     // Decorative world art is deliberately scaled in world units, never by
     // atlas-cell size. A bus is hundreds of pixels wide, a street lamp is
@@ -831,23 +830,6 @@
       }
     }
 
-    function drawPhase2Hud(ctx, api, t) {
-      var zoneAge = t - zoneTransitionAt;
-      if (zoneAge >= 0 && zoneAge < 900 && ready(art['ground-transitions'])) {
-        var zoneProgress = zoneAge / 900;
-        var zw = 126 + zoneProgress * 34;
-        var zh = 92 + zoneProgress * 22;
-        drawGridCell(ctx, art['ground-transitions'], zoneTransitionIndex,
-          VIEW_W / 2 - zw / 2, 56 - zh / 2, zw, zh, false, 1 - zoneProgress);
-      }
-      if (api.complete && ready(art['ground-transitions'])) {
-        var pulse = 1 + Math.sin(t / 90) * 0.08;
-        drawGridCell(ctx, art['ground-transitions'], 12,
-          VIEW_W / 2 - 92 * pulse, VIEW_H / 2 - 64 * pulse,
-          184 * pulse, 128 * pulse, false, 0.9);
-      }
-    }
-
     function drawCourseHazard(ctx, api, hazard) {
       if (hazard.type !== 'spikes' || !ready(art['ground-hazards'])) return false;
       var x = hazard.x - api.cameraX;
@@ -914,24 +896,68 @@
       return true;
     }
 
-    function drawBonusNotice(ctx, label, top, accent, remaining) {
+    function drawCheckpoint(ctx, api, marker) {
+      if (!inView(marker.x, marker.w, api.cameraX)) return;
+      var x = Math.round(marker.x - api.cameraX);
+      var baseY = marker.y + marker.h + OFFSET_Y;
+      var img = art['checkpoint-flag'];
+      var height = 43;
+      if (ready(img)) {
+        var width = height * img.naturalWidth / img.naturalHeight;
+        var left = x + (marker.w - width) / 2;
+        var top = baseY - height;
+        ctx.drawImage(img, left, top, width, height);
+        if (marker.active) {
+          // The lamp on the painted pole sits near the upper left of the cutout.
+          var lampX = left + width * 0.18;
+          var lampY = top + height * 0.025;
+          ctx.save();
+          var glow = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, 7);
+          glow.addColorStop(0, '#c2fff2');
+          glow.addColorStop(0.25, 'rgba(58, 255, 220, 0.7)');
+          glow.addColorStop(1, 'rgba(58, 255, 220, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(lampX - 7, lampY - 7, 14, 14);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = '#515e6a';
+        ctx.fillRect(x + 5, baseY - height, 3, height);
+        ctx.fillStyle = marker.active ? '#68f4e4' : '#296674';
+        ctx.fillRect(x + 8, baseY - height + 4, 18, 12);
+      }
+    }
+
+    function onCheckpoint(t, xp) {
+      checkpointNotice = { until: t + 1700, xp: xp };
+    }
+
+    function drawCheckpointNotice(ctx, t) {
+      if (!checkpointNotice || t >= checkpointNotice.until) return;
+      var width = 168;
+      var x = (VIEW_W - width) / 2;
+      var y = 39;
       ctx.save();
-      ctx.globalAlpha = Math.min(1, remaining / 180);
-      ctx.font = 'bold 9px Courier New';
+      ctx.globalAlpha = Math.min(1, (checkpointNotice.until - t) / 180);
+      ctx.fillStyle = 'rgba(7, 15, 24, 0.96)';
+      ctx.fillRect(x, y, width, 20);
+      ctx.fillStyle = '#68f4e4';
+      ctx.fillRect(x, y, 2, 20);
+      ctx.strokeStyle = '#68f4e4';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 9, y + 10);
+      ctx.lineTo(x + 12, y + 13);
+      ctx.lineTo(x + 17, y + 7);
+      ctx.stroke();
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      var width = Math.min(VIEW_W - 24, Math.ceil(ctx.measureText(label).width) + 36);
-      var left = Math.round((VIEW_W - width) / 2);
-      ctx.fillStyle = 'rgba(7, 13, 26, 0.95)';
-      ctx.fillRect(left, top, width, 19);
-      ctx.fillStyle = accent;
-      ctx.fillRect(left, top, 2, 19);
-      ctx.fillRect(left + width - 12, top + 18, 12, 1);
-      var coin = art['bonus-coin'];
-      if (ready(coin)) ctx.drawImage(coin, left + 7, top + 3, 13, 13);
-      else ctx.fillRect(left + 10, top + 6, 7, 7);
-      ctx.fillStyle = '#fff6db';
-      ctx.fillText(label, left + 25, top + 10, width - 32);
+      ctx.font = 'bold 9px Courier New';
+      ctx.fillStyle = '#e8fff9';
+      ctx.fillText('CHECKPOINT SAVED', x + 23, y + 10);
+      ctx.fillStyle = '#68f4e4';
+      ctx.textAlign = 'right';
+      ctx.fillText('+' + checkpointNotice.xp + ' XP', x + width - 8, y + 10);
       ctx.restore();
     }
 
@@ -994,9 +1020,6 @@
       return true;
     }
 
-    function onCourseRespawn(api, t) {
-      respawnVfxAt = t;
-    }
     function spawnCourseVfx(kind, x, y, at, variant) {
       courseVfx.push({ kind: kind, x: x, y: y, at: at, variant: variant || 0 });
       if (courseVfx.length > 40) courseVfx.splice(0, courseVfx.length - 40);
@@ -1066,9 +1089,7 @@
       trailNames.forEach(function (n) { trails[n].done = false; });
       pads.forEach(function (p) { p.lastBounceAt = -9999; });
       courseVfx = [];
-      zoneTransitionAt = -9999;
-      zoneTransitionIndex = 0;
-      respawnVfxAt = -9999;
+      checkpointNotice = null;
       resetNight();
       aReset();
     }
@@ -1194,14 +1215,9 @@
 
       // Level 1A sets its own section name while the night train runs.
       if (!nightActive()) {
-        var nextGroundZoneIndex = 0;
+        currentZone = zones[0].name;
         for (var z = zones.length - 1; z >= 0; z -= 1) {
-          if (p.x >= zones[z].x) { nextGroundZoneIndex = z; break; }
-        }
-        if (zones[nextGroundZoneIndex].name !== currentZone) {
-          currentZone = zones[nextGroundZoneIndex].name;
-          zoneTransitionAt = t;
-          zoneTransitionIndex = nextGroundZoneIndex;
+          if (p.x >= zones[z].x) { currentZone = zones[z].name; break; }
         }
       }
     }
@@ -2472,20 +2488,8 @@
           drawPickup(ctx, art['time-crystal'], cy.x - camX, cy.y + OFFSET_Y, 20, time, '#3cf2ff');
         }
       }
-      // Course checkpoints (the engine only paints its primary checkpoint).
-      var cpImg = api.images.checkpoint;
       for (i = 0; i < L.checkpoints.length; i += 1) {
-        var cp = L.checkpoints[i];
-        if (!inView(cp.x, cp.w, camX)) continue;
-        var cpx = Math.round(cp.x - camX);
-        var cpy = cp.y + OFFSET_Y;
-        var cpFrame = cp.active ? 3 + atlasLoop(time + cp.x, 4, 160) : atlasLoop(time + cp.x, 2, 420);
-        if (!drawAtlasFrame(ctx, art['atlas-pickups'], 5, 7, cpFrame, 7,
-          cpx - 8, cpy - 4, cp.w + 16, cp.h + 8)) {
-          if (cpImg) ctx.drawImage(cpImg, cpx, cpy, cp.w, cp.h);
-          else { ctx.fillStyle = '#7cff82'; ctx.fillRect(cpx + 12, cpy, 6, cp.h); }
-          if (cp.active) { ctx.fillStyle = '#7cff82'; ctx.fillRect(cpx + 12, cpy + 8, 10, 8); }
-        }
+        drawCheckpoint(ctx, api, L.checkpoints[i]);
       }
       // Flame jets (reuse the graffbot fire sheet, rotated upward).
       var fire = api.images.botFire;
@@ -2510,20 +2514,6 @@
           ctx.fillStyle = 'rgba(255,120,20,0.85)';
           ctx.fillRect(vx - 10, vy - v.h, 20, v.h);
         }
-      }
-      var respawnAge = t - respawnVfxAt;
-      if (respawnAge >= 0 && respawnAge < 720) {
-        var respawnSize = 74 + respawnAge / 18;
-        var respawnX = api.player.x - camX + api.player.w / 2 - respawnSize / 2;
-        var respawnY = api.player.y + OFFSET_Y + api.player.h - respawnSize;
-        drawGridCell(ctx, art['ground-transitions'], 13,
-          respawnX - 12, respawnY - 8, respawnSize + 24, respawnSize + 16, false,
-          Math.max(0, 0.65 - respawnAge / 900));
-        drawGridCell(ctx, art['ground-pickups'], 15,
-          respawnX, respawnY, respawnSize, respawnSize, false, 1 - respawnAge / 720);
-        drawGridCell(ctx, art['ground-transitions'], 14,
-          respawnX - 6, respawnY - 6, respawnSize + 12, respawnSize + 12, false,
-          1 - respawnAge / 720);
       }
       drawCourseVfx(ctx, api, t);
       drawNight(ctx, api, t);
@@ -2610,7 +2600,7 @@
           (skyMode ? ' SKY' : ''), 8, 41);
       }
       ctx.restore();
-      drawPhase2Hud(ctx, api, t);
+      drawCheckpointNotice(ctx, t);
     }
 
     function count(list, key) {
@@ -2697,7 +2687,8 @@
       drawWorld: drawWorld,
       drawObjects: drawObjects,
       drawHud: drawHud,
-      drawBonusNotice: drawBonusNotice,
+      drawCheckpoint: drawCheckpoint,
+      onCheckpoint: onCheckpoint,
       drawHazard: drawCourseHazard,
       drawCrate: drawCourseCrate,
       drawSpeedBox: drawCourseSpeedBox,
@@ -2706,7 +2697,6 @@
       drawCoin: drawCourseCoin,
       drawFinish: drawCourseFinish,
       drawEnemy: drawCourseEnemy,
-      onRespawn: onCourseRespawn,
       summary: summary,
       timeBonusMs: function () { return timeBonusMs; },
       // Read-only access for tests / layout tooling.
