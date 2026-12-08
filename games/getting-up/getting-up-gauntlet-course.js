@@ -718,7 +718,6 @@
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
     loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
-    loadArt('hidden-routes', '/games/getting-up/getting-up-hidden-sky-routes-atlas-runtime.webp');
     loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
     ['ruby', 'emerald', 'sapphire', 'diamond'].forEach(function (k) { loadArt('gem-' + k, TEMP + 'gem-' + k + '.svg'); });
     ['time-crystal', 'bounce-pad', 'laser-emitter', 'wall-block', 'crumble-platform',
@@ -806,16 +805,6 @@
         drawGridCell(ctx, art[p.a], p.c, p.x - camX, p.b + OFFSET_Y - p.h, p.w, p.h);
       }
       drawRoadworkBarrier(ctx, camX, api.runElapsedMs);
-      for (var j = 0; j < L.platforms.length; j += 1) {
-        var platform = L.platforms[j];
-        if (!platform.skyZone || !inView(platform.x, platform.w, camX)) continue;
-        var routeIndex = Math.max(0, skyZoneNames.indexOf(platform.skyZone)) % 8;
-        // Each route prop is a square atlas cell; keep its native proportions.
-        var propSize = Math.min(72, platform.w);
-        drawGridCell(ctx, art['hidden-routes'], routeIndex,
-          platform.x - camX + (platform.w - propSize) / 2,
-          platform.y + OFFSET_Y + platform.h - propSize, propSize, propSize);
-      }
     }
 
     function drawCourseHazard(ctx, api, hazard) {
