@@ -1894,7 +1894,7 @@
     function failNight(api, reason) {
       night.result = 'failed';
       night.phase = 'failed';
-      api.kill(reason);
+      if (api.kill(reason) === false) resetNight();
     }
 
     // Shortcut: tap 1 + 9 together -> straight onto the 5-second perch, then

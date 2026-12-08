@@ -596,6 +596,9 @@
     ctx.imageSmoothingQuality = 'high';
 
     var keys = {};
+    var survivalCode = ['KeyS', 'KeyE', 'KeyR'];
+    var survivalCodeIndex = 0;
+    var survivalMode = false;
     var pendingJumpPresses = 0;
     var nextJumpBoostAtMs = 0;
     var jumpsUsed = 0;
@@ -1191,6 +1194,10 @@
         damage: function (type, x) { damagePlayer(type, x); },
         kill: function (type) {
           if (gameOver) return;
+          if (survivalMode) {
+            resetToCheckpoint();
+            return false;
+          }
           player.invuln = 0;
           player.health = 1;
           damagePlayer(type || 'course', player.x);
@@ -1266,6 +1273,15 @@
       }
       var wasDown = !!keys[e.code];
       keys[e.code] = down;
+      if (courseId === 'getting-up-gauntlet' && down && !wasDown && !e.repeat &&
+          !e.ctrlKey && !e.altKey && !e.metaKey && !survivalMode && !complete && !gameOver) {
+        if (e.code === survivalCode[survivalCodeIndex]) {
+          survivalCodeIndex += 1;
+          survivalMode = survivalCodeIndex === survivalCode.length;
+        } else {
+          survivalCodeIndex = e.code === survivalCode[0] ? 1 : 0;
+        }
+      }
       if (down && !wasDown && getControlForCode(e.code) === 'jump') {
         pendingJumpPresses = Math.min(Math.max(0, 3 - jumpsUsed), pendingJumpPresses + 1);
       }
@@ -1851,7 +1867,7 @@
     }
 
     function damagePlayer(type, hazardX) {
-      if (player.invuln > 0 || gameOver) return;
+      if (player.invuln > 0 || gameOver || survivalMode) return;
       var needsVolcanicDeathFall = playerCharacterId === 'volcanic-punk' &&
         !isOnVolcanicDeathSurface();
       player.health -= 1;
@@ -2212,7 +2228,7 @@
         lastHudValues.health = player.health;
       }
       var stateText = complete ? 'LEVEL COMPLETE' : gameOver ? 'GAME OVER' :
-        running ? (checkpointActive ? 'CHECKPOINT' : 'RUNNING') : WAITING_HUD_TEXT;
+        running ? (survivalMode ? 'IMMORTAL' : checkpointActive ? 'CHECKPOINT' : 'RUNNING') : WAITING_HUD_TEXT;
       if (lastHudValues.state !== stateText) {
         hud.state.textContent = stateText;
         lastHudValues.state = stateText;
@@ -3613,6 +3629,8 @@
       pendingRunOwner = null;
       running = false;
       gameOver = false;
+      survivalCodeIndex = 0;
+      survivalMode = false;
       waitingForFirstInput = true;
       completionAnimationActive = false;
       deathAnimationActive = false;
