@@ -659,6 +659,7 @@
     // Height of the walkable deck inside each source cell, below its trim and rails.
     var LANDING_CAPS = {
       0: [45, 45, 60, 50, 48, 45],
+      1: [51, 67, 96, 96, 51, 57],
       2: [33, 32, 32, 32, 32]
     };
     function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
@@ -667,6 +668,17 @@
       return drawAtlasFrame(ctx, art['atlas-structures'], row, 5, frame, LANDING_CAPS[row].length, x, y, w, h);
     }
 
+    function drawBouncePad(ctx, x, y, width, age) {
+      var squash = age < 160 ? 4 : 0;
+      var frame = age < 360 ? Math.min(5, Math.floor(age / 60)) : 0;
+      if (drawLandingFrame(ctx, 1, frame, x, y, width, 24 - squash)) return;
+      var img = art['bounce-pad'];
+      if (ready(img)) ctx.drawImage(img, x, y, width, 12 - squash);
+      else {
+        ctx.fillStyle = '#ff2fd0';
+        ctx.fillRect(x, y, width, 12 - squash);
+      }
+    }
     function atlasLoop(t, frames, frameMs) { return Math.floor(t / frameMs) % frames; }
     function drawAtlasStrip(ctx, img, nx, ny, nw, nh, frame, frames, x, y, w, h) {
       if (!ready(img)) return false;
@@ -826,14 +838,32 @@
       return true;
     }
 
-    function drawCourseCrate(ctx, api, crate, t) {
-      if (!ready(art['ground-pickups'])) return false;
-      var cell = 11 + Math.abs(Math.floor(crate.x / 100)) % 3;
-      var size = 36;
-      drawGridCell(ctx, art['ground-pickups'], cell,
-        crate.x - api.cameraX - (size - crate.w) / 2,
-        crate.y + OFFSET_Y + crate.h - size, size, size);
+    // Opaque casing bounds within the 256px cells for standable props.
+    var SOLID_PICKUP_CROPS = {
+      5: [36, 46, 187, 175],
+      7: [36, 48, 187, 175],
+      11: [27, 35, 205, 192],
+      12: [24, 31, 206, 190]
+    };
+
+    function drawSolidPickup(ctx, api, item, cell) {
+      var img = art['ground-pickups'];
+      if (!ready(img)) return false;
+      var crop = SOLID_PICKUP_CROPS[cell];
+      var sx = img.naturalWidth / 1024;
+      var sy = img.naturalHeight / 1024;
+      ctx.save();
+      if (item.opened) ctx.globalAlpha = 0.72;
+      ctx.drawImage(img, (cell % 4 * 256 + crop[0]) * sx,
+        (Math.floor(cell / 4) * 256 + crop[1]) * sy, crop[2] * sx, crop[3] * sy,
+        Math.round(item.x - api.cameraX), item.y + OFFSET_Y, item.w, item.h);
+      ctx.restore();
       return true;
+    }
+
+    function drawCourseCrate(ctx, api, crate) {
+      var cell = 11 + Math.abs(Math.floor(crate.x / 100)) % 2;
+      return drawSolidPickup(ctx, api, crate, cell);
     }
 
     function drawCourseSpeedBox(ctx, api, box, t) {
@@ -847,13 +877,15 @@
     }
 
     function drawCourseRewardBox(ctx, api, box) {
+      // An opened solid box still supports the player; keep its casing visible.
+      if (box.mode === 'solid') return drawSolidPickup(ctx, api, box, box.type === 'star' ? 5 : 7);
       if (!ready(art['ground-pickups'])) return false;
       var cell = box.type === 'star' ? (box.opened ? 6 : 5) : (box.opened ? 8 : 7);
       var size = 38;
       drawGridCell(ctx, art['ground-pickups'], cell,
         box.x - api.cameraX - (size - box.w) / 2,
         box.y + OFFSET_Y + box.h - size, size, size, false,
-        box.opened && box.mode !== 'solid' ? 0.55 : 1);
+        box.opened ? 0.55 : 1);
       return true;
     }
 
@@ -1612,18 +1644,11 @@
         else if (ready(cimg)) ctx.drawImage(cimg, x, y, cr.w, cr.h);
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(x, y, cr.w, cr.h); }
       }
-      var pimg = art['bounce-pad'];
       for (i = 0; i < A.pads.length; i += 1) {
         var pd = A.pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
-        var squash = t - (pd.lastBounceAt || -9999) < 160 ? 4 : 0;
-        x = Math.round(pd.x - camX); y = pd.y + OFFSET_Y - 4 + squash;
         var padAge = t - (pd.lastBounceAt || -9999);
-        var padFrame = padAge < 360 ? Math.min(5, Math.floor(padAge / 60)) : 0;
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 1, 5, padFrame, 6,
-          x, y - 8, pd.w, 24 - squash)) {}
-        else if (ready(pimg)) ctx.drawImage(pimg, x, y, pd.w, 12 - squash);
-        else { ctx.fillStyle = '#ff2fd0'; ctx.fillRect(x, y, pd.w, 12 - squash); }
+        drawBouncePad(ctx, Math.round(pd.x - camX), pd.y + OFFSET_Y, pd.w, padAge);
       }
       // Low gantry beams with hangers running up off-screen.
       for (i = 0; i < A.beams.length; i += 1) {
@@ -1946,7 +1971,7 @@
         if (img) ctx.drawImage(img, cx, CAR_SCREEN_Y, car.w, CAR_H);
         else {
           ctx.fillStyle = '#3b4a7a';
-          ctx.fillRect(cx, CAR_SCREEN_Y + 12, car.w, CAR_H - 20);
+          ctx.fillRect(cx, car.y + OFFSET_Y, car.w, CAR_H - 20);
           ctx.fillStyle = '#ffe45a';
           ctx.font = 'bold 7px Courier New';
           ctx.fillText('TEMP CARRIAGE', cx + 6, CAR_SCREEN_Y + 30);
@@ -2031,8 +2056,11 @@
         if (!blink) {
           var perchFrame = night.phase === 'perch' ?
             Math.min(6, Math.floor((t - night.perchAt) / Math.max(1, NT.perchMs / 7))) : 0;
+          // Anchor the painted walkway, below the rails and lamps, to the landing plane.
+          var perchHeight = pr.h + 36;
+          var perchDeckOffset = Math.round(104 * perchHeight / ATLAS_LAYOUTS.night.rows[2].h);
           if (!drawAtlasFrame(ctx, art['atlas-night'], 2, 6, perchFrame, 7,
-            prx - 12, pry - 30, pr.w + 24, pr.h + 36)) {
+            prx - 12, pry - perchDeckOffset, pr.w + 24, perchHeight)) {
             if (ready(art['sky-girder'])) drawTiled(ctx, art['sky-girder'], prx, pry, pr.w, pr.h, 48);
             else { ctx.fillStyle = '#2e8f9e'; ctx.fillRect(prx, pry, pr.w, pr.h); }
           }
@@ -2274,19 +2302,13 @@
         else { ctx.fillStyle = '#a8743e'; ctx.fillRect(cx, cy, cr.w, cr.h); }
       }
       // Bounce pads.
-      var pimg = art['bounce-pad'];
       for (i = 0; i < pads.length; i += 1) {
         var pd = pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
-        var squash = t - (pd.lastBounceAt || -9999) < 160 ? 4 : 0;
         var px = Math.round(pd.x - camX);
-        var py = pd.y + OFFSET_Y - 4 + squash;
+        var py = pd.y + OFFSET_Y;
         var groundPadAge = t - (pd.lastBounceAt || -9999);
-        var groundPadFrame = groundPadAge < 360 ? Math.min(5, Math.floor(groundPadAge / 60)) : 0;
-        if (drawAtlasFrame(ctx, structureAtlas, 1, 5, groundPadFrame, 6,
-          px, py - 8, pd.w, 24 - squash)) {}
-        else if (ready(pimg)) ctx.drawImage(pimg, px, py, pd.w, 12 - squash);
-        else { ctx.fillStyle = '#ff2fd0'; ctx.fillRect(px, py, pd.w, 12 - squash); }
+        drawBouncePad(ctx, px, py, pd.w, groundPadAge);
         if (groundPadAge >= 0 && groundPadAge < 420) {
           drawAtlasStrip(ctx, art['atlas-vfx'], 0, 0, 0.23, 0.25,
             Math.min(4, Math.floor(groundPadAge / 84)), 5,
