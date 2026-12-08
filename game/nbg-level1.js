@@ -3283,6 +3283,10 @@
 
     function drawSecretNotification(time) {
       if (time >= secretNotificationUntil) return;
+      if (courseExt && courseExt.drawBonusNotice) {
+        courseExt.drawBonusNotice(ctx, secretNotificationText, 37, '#ffd46a', secretNotificationUntil - time);
+        return;
+      }
       ctx.save();
       ctx.font = 'bold 15px Courier New';
       ctx.textAlign = 'center';
@@ -3295,6 +3299,10 @@
 
     function drawRewardNotification(time) {
       if (time >= rewardNotificationUntil) return;
+      if (courseExt && courseExt.drawBonusNotice) {
+        courseExt.drawBonusNotice(ctx, rewardNotificationText, 58, '#61eaff', rewardNotificationUntil - time);
+        return;
+      }
       ctx.save();
       ctx.font = 'bold 13px Courier New';
       ctx.textAlign = 'center';
@@ -3307,6 +3315,10 @@
 
     function drawBalloonRewardNotification(time) {
       if (time >= balloonRewardNotificationUntil) return;
+      if (courseExt && courseExt.drawBonusNotice) {
+        courseExt.drawBonusNotice(ctx, balloonRewardNotificationText, 79, '#ff6fa8', balloonRewardNotificationUntil - time);
+        return;
+      }
       ctx.save();
       ctx.font = 'bold 18px Courier New';
       ctx.textAlign = 'center';
