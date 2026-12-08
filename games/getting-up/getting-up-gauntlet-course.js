@@ -796,7 +796,6 @@
       { a: 'ground-zones-a', c: 5, x: 2730, b: F, w: 54,  h: 48 },
       { a: 'ground-zones-a', c: 9, x: 5050, b: F, w: 62,  h: 98 },
       { a: 'ground-zones-a', c:11, x: 6350, b: F, w: 88,  h: 116 },
-      { a: 'ground-zones-a', c:13, x: 7440, b: F, w: 78,  h: 84 },
       { a: 'ground-zones-a', c:15, x: 8860, b: F, w: 62,  h: 80 },
       { a: 'ground-zones-b', c: 0, x: 9140, b: F, w: 150, h: 120 },
       { a: 'ground-zones-b', c: 1, x: 9820, b: F, w: 92,  h: 152 },
@@ -804,7 +803,6 @@
       { a: 'ground-zones-b', c: 3, x:11200, b: F, w: 78,  h: 118 },
       { a: 'ground-zones-b', c: 7, x:13800, b: F, w: 92,  h: 66 },
       { a: 'ground-zones-b', c: 8, x:14180, b: F, w: 62,  h: 92 },
-      { a: 'ground-zones-b', c:12, x:17830, b: F, w: 122, h: 106 },
       { a: 'ground-zones-b', c:15, x:21680, b: F, w: 176, h: 198 },
       { a: 'ground-pickups', c:14, x: 3650, b: F, w: 46, h: 34 }
     ];
