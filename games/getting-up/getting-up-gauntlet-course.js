@@ -717,6 +717,7 @@
     loadArt('atlas-night', '/games/getting-up/04-night-train-transitions.png');
     loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
+    loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
     var undergroundPanels = [1, 2, 3].map(function (number) {
@@ -749,8 +750,6 @@
     var courseVfx = [];
     var zoneTransitionAt = -9999;
     var zoneTransitionIndex = 0;
-    var skyDiscoveryAt = -9999;
-    var skyDiscoveryIndex = 0;
     var respawnVfxAt = -9999;
 
     // Decorative world art is deliberately scaled in world units, never by
@@ -842,10 +841,11 @@
         var platform = L.platforms[j];
         if (!platform.skyZone || !inView(platform.x, platform.w, camX)) continue;
         var routeIndex = Math.max(0, skyZoneNames.indexOf(platform.skyZone)) % 8;
-        var routeHeight = Math.max(34, Math.min(58, platform.w * 0.32));
+        // Each route prop is a square atlas cell; keep its native proportions.
+        var propSize = Math.min(72, platform.w);
         drawGridCell(ctx, art['hidden-routes'], routeIndex,
-          platform.x - camX, platform.y + OFFSET_Y + platform.h - routeHeight,
-          platform.w, routeHeight);
+          platform.x - camX + (platform.w - propSize) / 2,
+          platform.y + OFFSET_Y + platform.h - propSize, propSize, propSize);
       }
     }
 
@@ -857,22 +857,6 @@
         var zh = 92 + zoneProgress * 22;
         drawGridCell(ctx, art['ground-transitions'], zoneTransitionIndex,
           VIEW_W / 2 - zw / 2, 56 - zh / 2, zw, zh, false, 1 - zoneProgress);
-      }
-      var skyAge = t - skyDiscoveryAt;
-      if (skyAge >= 0 && skyAge < 950 && ready(art['hidden-routes'])) {
-        var skyProgress = skyAge / 950;
-        var ss = 78 + skyProgress * 44;
-        var skyAlpha = 1 - skyProgress;
-        drawGridCell(ctx, art['hidden-routes'], 13,
-          VIEW_W / 2 - ss * 0.72, VIEW_H / 2 - ss * 0.72, ss * 1.44, ss * 1.44, false, skyAlpha * 0.55);
-        drawGridCell(ctx, art['hidden-routes'], 12,
-          VIEW_W / 2 - ss * 0.62, VIEW_H / 2 - ss * 0.62, ss * 1.24, ss * 1.24, false, skyAlpha * 0.75);
-        drawGridCell(ctx, art['hidden-routes'], 8 + skyDiscoveryIndex % 4,
-          VIEW_W / 2 - ss / 2, VIEW_H / 2 - ss / 2, ss, ss, false, skyAlpha);
-        drawGridCell(ctx, art['hidden-routes'], 14,
-          VIEW_W / 2 - ss * 0.62, VIEW_H / 2 + ss * 0.34, ss * 1.24, ss * 0.48, false, skyAlpha);
-        drawGridCell(ctx, art['hidden-routes'], 15,
-          VIEW_W / 2 - ss * 0.70, VIEW_H / 2 - ss * 0.30, ss * 1.40, ss * 1.10, false, skyAlpha * 0.7);
       }
       if (api.complete && ready(art['ground-transitions'])) {
         var pulse = 1 + Math.sin(t / 90) * 0.08;
@@ -922,30 +906,51 @@
     }
 
     function drawCourseSecretCoin(ctx, api, coin, t) {
-      if (!ready(art['ground-pickups'])) return false;
-      if (coin.taken && t - (coin.takenAt || 0) >= 420) return true;
-      var takenAge = coin.taken ? t - (coin.takenAt || t) : -1;
-      var cell = coin.taken ? 2 : (Math.floor((t + coin.x) / 180) % 2);
-      var size = coin.taken ? 40 : 28;
-      var alpha = coin.taken ? Math.max(0, 1 - takenAge / 420) : 1;
-      drawGridCell(ctx, art['ground-pickups'], cell,
-        coin.x - api.cameraX - size / 2,
-        coin.y + OFFSET_Y - size / 2 + Math.sin((t + coin.x) / 180) * 2,
-        size, size, false, alpha);
-      return true;
+      return drawBonusCoin(ctx, api, coin, t, 24);
     }
 
     function drawCourseCoin(ctx, api, coin, t) {
-      if (coin.tier !== 'mega' || !ready(art['ground-pickups'])) return false;
-      if (coin.taken && t - (coin.takenAt || 0) >= 520) return true;
-      var age = coin.taken ? t - (coin.takenAt || t) : -1;
-      var cell = coin.taken ? 4 : 3;
-      var size = coin.taken ? 86 : 66 + Math.sin((t + coin.x) / 140) * 4;
-      drawGridCell(ctx, art['ground-pickups'], cell,
-        coin.x - api.cameraX - size / 2,
-        coin.y + OFFSET_Y - size / 2,
-        size, size, false, coin.taken ? Math.max(0, 1 - age / 520) : 1);
+      return coin.tier === 'mega' && drawBonusCoin(ctx, api, coin, t, 52);
+    }
+
+    function drawBonusCoin(ctx, api, coin, t, size) {
+      var img = art['bonus-coin'];
+      if (!ready(img)) return false;
+      if (!inView(coin.x - size / 2, size, api.cameraX)) return true;
+      var age = coin.taken ? t - (coin.takenAt || 0) : 0;
+      if (coin.taken && age >= 420) return true;
+      var x = coin.x - api.cameraX;
+      var y = coin.y + OFFSET_Y;
+      if (!reducedMotion || !reducedMotion.matches) {
+        y += coin.taken ? -age / 22 : Math.sin((t + coin.x) / 165) * 3;
+      }
+      var width = size * img.naturalWidth / img.naturalHeight;
+      ctx.save();
+      ctx.globalAlpha = 1 - age / 420;
+      ctx.drawImage(img, Math.round(x - width / 2), Math.round(y - size / 2), width, size);
+      ctx.restore();
       return true;
+    }
+
+    function drawBonusNotice(ctx, label, top, accent, remaining) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, remaining / 180);
+      ctx.font = 'bold 9px Courier New';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      var width = Math.min(VIEW_W - 24, Math.ceil(ctx.measureText(label).width) + 36);
+      var left = Math.round((VIEW_W - width) / 2);
+      ctx.fillStyle = 'rgba(7, 13, 26, 0.95)';
+      ctx.fillRect(left, top, width, 19);
+      ctx.fillStyle = accent;
+      ctx.fillRect(left, top, 2, 19);
+      ctx.fillRect(left + width - 12, top + 18, 12, 1);
+      var coin = art['bonus-coin'];
+      if (ready(coin)) ctx.drawImage(coin, left + 7, top + 3, 13, 13);
+      else ctx.fillRect(left + 10, top + 6, 7, 7);
+      ctx.fillStyle = '#fff6db';
+      ctx.fillText(label, left + 25, top + 10, width - 32);
+      ctx.restore();
     }
 
     function drawCourseFinish(ctx, api, finish, t) {
@@ -1016,25 +1021,33 @@
     }
     function drawCourseVfx(ctx, api, t) {
       var img = art['atlas-vfx'];
-      if (!ready(img)) return;
       var camX = api.cameraX;
       for (var i = courseVfx.length - 1; i >= 0; i -= 1) {
         var fx = courseVfx[i];
         var age = t - fx.at;
         var life = fx.kind === 'spray' ? 500 : 420;
         if (age >= life) { courseVfx.splice(i, 1); continue; }
-        var frame = Math.min(4, Math.floor(age / (life / 5)));
         var x = fx.x - camX, y = fx.y + OFFSET_Y;
-        if (fx.kind === 'gem') {
-          var gx = 0.77 + Math.min(3, fx.variant) * 0.0575;
-          drawAtlasStrip(ctx, img, gx, 0.25, 0.0575, 0.25, 0, 1, x - 22, y - 22, 44, 44);
-        } else if (fx.kind === 'time') {
-          drawAtlasStrip(ctx, img, 0, 0.50, 0.25, 0.25, frame, 5, x - 24, y - 24, 48, 48);
-        } else if (fx.kind === 'spray') {
+        if (fx.kind === 'spray') {
+          var frame = Math.min(4, Math.floor(age / (life / 5)));
           drawAtlasStrip(ctx, img, 0.25, 0.50, 0.27, 0.25, frame, 5, x - 34, y - 22, 68, 44);
-        } else if (fx.kind === 'trail') {
-          drawAtlasStrip(ctx, img, 0, 0.75, 0.27, 0.25, frame, 5, x - 30, y - 30, 60, 60);
+          continue;
         }
+        if (reducedMotion && reducedMotion.matches) continue;
+        var progress = age / life;
+        var radius = 7 + progress * 22;
+        ctx.save();
+        ctx.globalAlpha = 1 - progress;
+        ctx.fillStyle = fx.kind === 'time' ? '#61eaff' :
+          fx.kind === 'gem' ? ['#ff667d', '#70ffb2', '#7ca7ff', '#f6e9ff'][fx.variant] : '#ffd46a';
+        for (var spark = 0; spark < 8; spark += 1) {
+          var angle = spark * TAU / 8;
+          var px = Math.round(x + Math.cos(angle) * radius);
+          var py = Math.round(y + Math.sin(angle) * radius - progress * 8);
+          ctx.fillRect(px - 1, py, 3, 1);
+          ctx.fillRect(px, py - 1, 1, 3);
+        }
+        ctx.restore();
       }
     }
 
@@ -1073,8 +1086,6 @@
       courseVfx = [];
       zoneTransitionAt = -9999;
       zoneTransitionIndex = 0;
-      skyDiscoveryAt = -9999;
-      skyDiscoveryIndex = 0;
       respawnVfxAt = -9999;
       resetNight();
       aReset();
@@ -1122,8 +1133,6 @@
         skyMode = !!(tile && tile.y < 30);
         if (tile && tile.skyZone && !foundSkyZones[tile.skyZone]) {
           foundSkyZones[tile.skyZone] = true;
-          skyDiscoveryAt = t;
-          skyDiscoveryIndex = Math.max(0, skyZoneNames.indexOf(tile.skyZone));
           api.addXp(1000, { skyZone: tile.skyZone });
           api.notify('SKY ROUTE: ' + tile.skyZone + ' +1000', 2400);
         }
@@ -1253,8 +1262,7 @@
     var night = null;
     function resetNight() {
       night = { phase: '', cars: [], speed: 0, camLocked: false, startedAt: 0, perchAt: 0,
-        perchGone: false, carSeq: 0, pattern: 0, hops: {}, hopCount: 0, result: '', flashAt: -99999,
-        doneAt: -99999 };
+        perchGone: false, carSeq: 0, pattern: 0, hops: {}, hopCount: 0, result: '', flashAt: -99999 };
     }
     resetNight();
     function nightActive() { return night.phase === 'ride' || night.phase === 'perch' || night.phase === 'stream'; }
@@ -1591,6 +1599,7 @@
         var r = c.size * 0.4;
         if (api.rectsOverlap(p, { x: c.x - r, y: c.y - r, w: r * 2, h: r * 2 })) {
           c.taken = true;
+          c.takenAt = t;
           api.addXp(c.xp, { level1A: 'coin' });
           api.cue('coin_collect');
         }
@@ -1740,7 +1749,7 @@
       var coinImg = api.images.coin;
       for (i = 0; i < A.coins.length; i += 1) {
         var c = A.coins[i];
-        if (c.taken || !inView(c.x - c.size / 2, c.size, camX)) continue;
+        if (drawCourseCoin(ctx, api, c, t) || c.taken || !inView(c.x - c.size / 2, c.size, camX)) continue;
         x = Math.round(c.x - camX - c.size / 2); y = Math.round(c.y + OFFSET_Y - c.size / 2);
         if (coinImg) {
           var frame = Math.floor((t + c.x * 7) / 85) % 25;
@@ -1983,7 +1992,6 @@
       if (p.x + p.w < L.finish.x) return false;
       night.phase = 'done';
       night.result = 'done';
-      night.doneAt = api.runElapsedMs || 0;
       var bonus = NT.xpBonus + night.hopCount * NT.xpPerCar;
       timeBonusMs += NT.timeCutMs;
       api.addXp(bonus, { nightTrain: 'complete', carriages: night.hopCount });
@@ -2107,19 +2115,13 @@
     function drawNightHud(ctx, api, t) {
       if (!nightActive() && night.phase !== 'done') return;
       var since = t - night.flashAt;
-      if (since < 520) {
-        var warpFrame = Math.min(7, Math.floor(since / 65));
-        if (!drawAtlasFrame(ctx, art['atlas-night'], 3, 6, warpFrame, 8,
-          VIEW_W / 2 - 150, VIEW_H / 2 - 72, 300, 144)) {
-          ctx.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - since / 520)).toFixed(3) + ')';
-          ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-        }
-      }
-      if (night.phase === 'done') {
-        var doneAge = Math.max(0, t - night.doneAt);
-        var doneFrame = Math.min(7, Math.floor(doneAge / 140));
-        drawAtlasFrame(ctx, art['atlas-night'], 5, 6, doneFrame, 8,
-          VIEW_W / 2 - 170, VIEW_H / 2 - 82, 340, 164);
+      if (since >= 0 && since < 400 && (!reducedMotion || !reducedMotion.matches)) {
+        ctx.save();
+        ctx.globalAlpha = 1 - since / 400;
+        ctx.strokeStyle = '#52e5ed';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, VIEW_W - 2, VIEW_H - 2);
+        ctx.restore();
       }
       // Twinkle hint at the top edge above the hidden perch once the brakes bite.
       if (night.phase === 'ride' && night.camLocked) {
@@ -2713,6 +2715,7 @@
       drawWorld: drawWorld,
       drawObjects: drawObjects,
       drawHud: drawHud,
+      drawBonusNotice: drawBonusNotice,
       drawHazard: drawCourseHazard,
       drawCrate: drawCourseCrate,
       drawSpeedBox: drawCourseSpeedBox,
