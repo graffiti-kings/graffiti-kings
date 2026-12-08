@@ -963,9 +963,6 @@
         cell = enemy.defeated ? 5 : 4;
       } else if (enemy.type === 'brownRat') {
         cell = enemy.defeated ? 7 : 6;
-      } else if (enemy.type === 'bot') {
-        cell = enemy.defeated ? 11 : (enemy.hurtUntil > t ? 10 : (enemy.fireUntil > t ? 9 : 8));
-        w = 48; h = 56;
       } else if (enemy.type === 'pigeon') {
         cell = enemy.defeated ? 13 : 12;
         w = 44; h = 34;
@@ -983,8 +980,6 @@
       if ((enemy.type === 'rat' || enemy.type === 'turquoiseRat' || enemy.type === 'brownRat') &&
           enemy.attackUntil > t) {
         facing = enemy.attackFacing || facing;
-      } else if (enemy.type === 'bot' && enemy.fireUntil > t) {
-        facing = enemy.fireFacing || facing;
       } else if (enemy.type === 'balloon' && enemy.balloonState === 'release') {
         facing = enemy.balloonFacing || facing;
       }
