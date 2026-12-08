@@ -93,8 +93,6 @@
       return b;
     }
     function groundWall(x, w, h) { return wall(x, F - h, w, h, { ground: true }); }
-    // Bottom edge sits 26px above the street: stand = blocked, crouch = through.
-    function lowWall(x, w) { return wall(x, F - 26 - 34, w, 34, { crawl: true }); }
     function crumble(x, y, w) {
       var c = { x: x, y: y, w: w || 48, h: 16, state: 'solid', at: 0, delay: 380,
         respawn: 2600, kind: 'crumble' };
@@ -248,7 +246,6 @@
     coinRow(2290, 150, 7, 32, 'small', 'pit-crossing');
     bot(2580, 2720);
     secret(2600, -120);
-    lowWall(2820, 140);
     coinRow(2836, 204, 5, 26, 'small', 'crawl-one');
     coin(2948, 202, 'medium', 'crawl-one');
     coinRow(2840, 134, 4, 30, 'small');
@@ -493,8 +490,6 @@
     crumble(18310, 175);
     crumble(18405, 175);
     coinRow(18144, 150, 4, 95, 'medium', 'bus-crumbles');
-    // Crawl space hiding a relic.
-    lowWall(18650, 200);
     relic(18750, 200, 'heart-skull');
     coinRow(18664, 204, 3, 24, 'small', 'crawl-two');
     coinRow(18790, 204, 3, 24, 'small', 'crawl-two');
@@ -2269,13 +2264,6 @@
         } else {
           ctx.fillStyle = '#4a3a5c';
           ctx.fillRect(wx, wy, w.w, w.h);
-        }
-        if (w.crawl) {
-          if (!drawGridCell(ctx, art['ground-hazards'], 15,
-            wx, wy + w.h - 42, w.w, 68)) {
-            ctx.fillStyle = 'rgba(0,0,0,0.45)';
-            ctx.fillRect(wx, wy + w.h, w.w, 26);
-          }
         }
       }
       // Crumbling platforms.
