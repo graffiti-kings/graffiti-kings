@@ -10,7 +10,7 @@
  *
  * New objects (TEMP ART files live in course-art/temp/, final art can be
  * dropped in with the same filenames):
- *   floor pits, moving platforms, crumbling platforms, floating wall blocks
+ *   floor pits, crumbling platforms, floating wall blocks
  *   (solid on all sides), low crawl-space walls, bounce pads, laser gates,
  *   flame vents, gems, relics, tag spots (spray to reveal a piece),
  *   time crystals (-3s), coin trails (clear a trail for a bonus), hidden sky
@@ -56,7 +56,6 @@
     };
     var gaps = [];       // [x, w] holes in the street
     var walls = [];      // solid blocks: land on top, blocked at sides, bonk underneath
-    var movers = [];     // moving one-way platforms
     var crumbles = [];   // one-way platforms that drop after you stand on them
     var pads = [];       // bounce pads
     var lasers = [];     // timed vertical beams
@@ -94,14 +93,6 @@
       return b;
     }
     function groundWall(x, w, h) { return wall(x, F - h, w, h, { ground: true }); }
-    // Bottom edge sits 26px above the street: stand = blocked, crouch = through.
-    function lowWall(x, w) { return wall(x, F - 26 - 34, w, 34, { crawl: true }); }
-    function mover(x, y, w, axis, range, period, phase) {
-      var m = { x: x, y: y, w: w, h: 16, bx: x, by: y, axis: axis, range: range,
-        period: period, phase: phase || 0, kind: 'mover' };
-      movers.push(m);
-      return m;
-    }
     function crumble(x, y, w) {
       var c = { x: x, y: y, w: w || 48, h: 16, state: 'solid', at: 0, delay: 380,
         respawn: 2600, kind: 'crumble' };
@@ -250,12 +241,11 @@
     box(2043, 110, 'mystery', 'touch');
     sign(2215, 'danger');
     gap(2260, 260);
-    mover(2330, 175, 64, 'x', 60, 3200, 0);
+    plat(2330, 175, 64, 'rock');
     gem(2390, 64, 'ruby');
-    coinRow(2290, 150, 7, 32, 'small', 'ferry');
+    coinRow(2290, 150, 7, 32, 'small', 'pit-crossing');
     bot(2580, 2720);
     secret(2600, -120);
-    lowWall(2820, 140);
     coinRow(2836, 204, 5, 26, 'small', 'crawl-one');
     coin(2948, 202, 'medium', 'crawl-one');
     coinRow(2840, 134, 4, 30, 'small');
@@ -277,7 +267,7 @@
     coin(3744, 30, 'small', 'pad-hint');
     sky(3820, -170, 200, 'rock', 'PIGEON HIGHWAY');
     sky(4080, -210, 140, 'brick', 'PIGEON HIGHWAY');
-    mover(4290, -200, 64, 'y', 40, 2600, 0);
+    plat(4290, -200, 64, 'rock');
     sky(4440, -240, 160, 'rock', 'PIGEON HIGHWAY');
     tag(4470, -296, 'run', 2000);
     bot(4450, 4570, -240, 0.9);
@@ -339,10 +329,10 @@
     zone(6630, 'SEWER DROP');
     sign(6700, 'danger');
     gap(6760, 600);
-    mover(6790, 170, 56, 'y', 45, 2800, 0);
-    mover(6940, 130, 56, 'y', 60, 3000, 1.6);
-    mover(7090, 150, 56, 'x', 40, 2400, 0);
-    mover(7250, 160, 56, 'y', 50, 2600, 3.1);
+    plat(6790, 170, 56, 'rock');
+    plat(6940, 130, 56, 'rock');
+    plat(7090, 150, 56, 'rock');
+    plat(7250, 160, 56, 'rock');
     coinArc(6780, 7340, 110, 50, 12, 'small', 'sewer-drop');
     coin(7070, 30, 'mega');
     balloon(7450, 7600);
@@ -415,12 +405,12 @@
       crumble(11730 + ci * 96, 175);
       coin(11754 + ci * 96, 150, 'small', 'crumble-run');
     }
-    mover(11850, 95, 64, 'x', 50, 2600, 0);
-    mover(12100, 90, 64, 'x', 50, 2600, 1.5);
-    mover(12330, 95, 64, 'x', 50, 2600, 3);
-    coinRow(11860, 70, 3, 22, 'small', 'upper-ferries');
-    coinRow(12110, 65, 3, 22, 'small', 'upper-ferries');
-    coinRow(12340, 70, 3, 22, 'small', 'upper-ferries');
+    plat(11850, 95, 64, 'rock');
+    plat(12100, 90, 64, 'rock');
+    plat(12330, 95, 64, 'rock');
+    coinRow(11860, 70, 3, 22, 'small', 'upper-ledge');
+    coinRow(12110, 65, 3, 22, 'small', 'upper-ledge');
+    coinRow(12340, 70, 3, 22, 'small', 'upper-ledge');
     gem(12132, 52, 'emerald');
     box(12230, 30, 'star', 'touch');
     crystal(12150, -150);
@@ -479,17 +469,17 @@
     zone(16630, 'NIGHT BUS');
     sign(16740, 'danger');
     gap(16780, 300);
-    mover(16860, 170, 64, 'x', 70, 3000, 0);
+    plat(16860, 170, 64, 'rock');
     coinRow(16800, 140, 9, 30, 'small', 'night-bus');
     secret(17000, -150);
     vent(17180, 2000, 900, 300);
     box(17200, 110, 'star', 'reveal');
     gap(17300, 360);
-    mover(17340, 160, 56, 'y', 50, 2600, 0);
-    mover(17470, 120, 56, 'y', 60, 2800, 2);
-    mover(17590, 160, 56, 'y', 50, 2600, 4);
+    plat(17340, 160, 56, 'rock');
+    plat(17470, 120, 56, 'rock');
+    plat(17590, 160, 56, 'rock');
     crystal(17497, 20);
-    coinArc(17320, 17640, 100, 40, 9, 'small', 'elevators');
+    coinArc(17320, 17640, 100, 40, 9, 'small', 'bus-yard-ledges');
     sign(17740, 'keepout');
     laser(17800, F - 120, F, 2200, 1100, 0);
     laser(17900, F - 120, F, 2200, 1100, 1100);
@@ -500,8 +490,6 @@
     crumble(18310, 175);
     crumble(18405, 175);
     coinRow(18144, 150, 4, 95, 'medium', 'bus-crumbles');
-    // Crawl space hiding a relic.
-    lowWall(18650, 200);
     relic(18750, 200, 'heart-skull');
     coinRow(18664, 204, 3, 24, 'small', 'crawl-two');
     coinRow(18790, 204, 3, 24, 'small', 'crawl-two');
@@ -730,11 +718,10 @@
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
     loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
-    loadArt('hidden-routes', '/games/getting-up/getting-up-hidden-sky-routes-atlas-runtime.webp');
     loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
     ['ruby', 'emerald', 'sapphire', 'diamond'].forEach(function (k) { loadArt('gem-' + k, TEMP + 'gem-' + k + '.svg'); });
     ['time-crystal', 'bounce-pad', 'laser-emitter', 'wall-block', 'crumble-platform',
-      'moving-platform', 'flame-vent', 'tag-spot', 'night-train-tag', 'sky-girder', 'drone'].forEach(function (k) { loadArt(k, TEMP + k + '.svg'); });
+      'flame-vent', 'tag-spot', 'night-train-tag', 'sky-girder', 'drone'].forEach(function (k) { loadArt(k, TEMP + k + '.svg'); });
     ['bunny', 'skull', 'heart-skull', 'crown'].forEach(function (k) { loadArt('relic-' + k, ART + 'relic-' + k + '-runtime.webp'); });
     ['danger', 'keep-out'].forEach(function (k) { loadArt('sign-' + k, ART + 'sign-' + k + '-runtime.webp'); });
     tags.forEach(function (t) {
@@ -818,16 +805,6 @@
         drawGridCell(ctx, art[p.a], p.c, p.x - camX, p.b + OFFSET_Y - p.h, p.w, p.h);
       }
       drawRoadworkBarrier(ctx, camX, api.runElapsedMs);
-      for (var j = 0; j < L.platforms.length; j += 1) {
-        var platform = L.platforms[j];
-        if (!platform.skyZone || !inView(platform.x, platform.w, camX)) continue;
-        var routeIndex = Math.max(0, skyZoneNames.indexOf(platform.skyZone)) % 8;
-        // Each route prop is a square atlas cell; keep its native proportions.
-        var propSize = Math.min(72, platform.w);
-        drawGridCell(ctx, art['hidden-routes'], routeIndex,
-          platform.x - camX + (platform.w - propSize) / 2,
-          platform.y + OFFSET_Y + platform.h - propSize, propSize, propSize);
-      }
     }
 
     function drawCourseHazard(ctx, api, hazard) {
@@ -986,9 +963,6 @@
         cell = enemy.defeated ? 5 : 4;
       } else if (enemy.type === 'brownRat') {
         cell = enemy.defeated ? 7 : 6;
-      } else if (enemy.type === 'bot') {
-        cell = enemy.defeated ? 11 : (enemy.hurtUntil > t ? 10 : (enemy.fireUntil > t ? 9 : 8));
-        w = 48; h = 56;
       } else if (enemy.type === 'pigeon') {
         cell = enemy.defeated ? 13 : 12;
         w = 44; h = 34;
@@ -1006,8 +980,6 @@
       if ((enemy.type === 'rat' || enemy.type === 'turquoiseRat' || enemy.type === 'brownRat') &&
           enemy.attackUntil > t) {
         facing = enemy.attackFacing || facing;
-      } else if (enemy.type === 'bot' && enemy.fireUntil > t) {
-        facing = enemy.fireFacing || facing;
       } else if (enemy.type === 'balloon' && enemy.balloonState === 'release') {
         facing = enemy.balloonFacing || facing;
       }
@@ -1056,16 +1028,6 @@
       }
     }
 
-    function placeMovers(t) {
-      for (var i = 0; i < movers.length; i += 1) {
-        var m = movers[i];
-        var off = Math.sin(t / m.period * TAU + m.phase) * m.range;
-        m.x = m.bx + (m.axis === 'x' ? off : 0);
-        m.y = m.by + (m.axis === 'y' ? off : 0);
-      }
-    }
-    placeMovers(0);
-
     function cycleOn(item, t) { return ((t + item.phase) % item.period) < item.on; }
     function cycleWarn(item, t) {
       var local = (t + item.phase) % item.period;
@@ -1080,7 +1042,6 @@
       foundSkyZones = {};
       timeBonusMs = 0;
       currentZone = zones[0].name;
-      placeMovers(0);
       crumbles.forEach(function (c) { c.state = 'solid'; c.at = 0; });
       gems.forEach(function (g) { g.taken = false; });
       relics.forEach(function (r) { r.taken = false; });
@@ -1101,19 +1062,6 @@
       if (debugGod) p.invuln = Math.max(p.invuln, 200);
       updateNight(t, dt, api);
       if (api.gameOver) return;
-
-      // Moving platforms carry a rider.
-      for (var i = 0; i < movers.length; i += 1) {
-        var m = movers[i];
-        var ox = m.x, oy = m.y;
-        var off = Math.sin(t / m.period * TAU + m.phase) * m.range;
-        m.x = m.bx + (m.axis === 'x' ? off : 0);
-        m.y = m.by + (m.axis === 'y' ? off : 0);
-        if (p.grounded && p.groundTile === m) {
-          p.x += m.x - ox;
-          p.y += m.y - oy;
-        }
-      }
 
       // Crumbling platforms.
       for (var c = 0; c < crumbles.length; c += 1) {
@@ -1275,7 +1223,7 @@
     // a deliberate drop lands back on a train.
     // ==================================================================
     var A = {
-      sections: [], platforms: [], walls: [], movers: [], crumbles: [], pads: [],
+      sections: [], platforms: [], walls: [], crumbles: [], pads: [],
       beams: [], sigLasers: [], drones: [], coins: [], gems: [], crystals: [], dense: []
     };
     var A_GEM_XP = { ruby: 2000, emerald: 3500, sapphire: 4500, diamond: 10000 };
@@ -1288,10 +1236,6 @@
     function aDense(x0, x1) { A.dense.push([x0, x1]); }
     function aPlat(x, y, w) { var p = { x: x, y: y, w: w, h: 16, kind: 'a-plat' }; A.platforms.push(p); return p; }
     function aWall(x, y, w, h) { var b = { x: x, y: y, w: w, h: h, solidBottom: true, kind: 'a-wall' }; A.walls.push(b); return b; }
-    function aMover(x, y, w, axis, range, period, phase) {
-      var m = { x: x, y: y, w: w, h: 16, bx: x, by: y, axis: axis, range: range, period: period, phase: phase || 0, kind: 'a-mover' };
-      A.movers.push(m); return m;
-    }
     function aCrumble(x, y, w) {
       var c = { x: x, y: y, w: w || 56, h: 16, state: 'solid', at: 0, delay: 420, respawn: 2400, kind: 'a-crumble' };
       A.crumbles.push(c); return c;
@@ -1378,7 +1322,7 @@
     aRow(6350, ROOF_COIN_Y + 10, 6, 30, 'small');
     aRow(6900, ROOF_COIN_Y + 10, 6, 30, 'small');
     aDense(6400, 6800);
-    aMover(6500, R - 150, 64, 'x', 70, 3200, 0);
+    aPlat(6500, R - 150, 64);
     aPlat(6720, R - 250, 90);
     aGem(6765, R - 285, 'ruby');
     aCoin(6560, R - 190, 'mega');
@@ -1414,7 +1358,7 @@
     // Hidden lift above the storm.
     aDense(9650, 10080);
     aPlat(9660, R - 60, 60);
-    aMover(9760, R - 140, 64, 'y', 80, 4000, 0);
+    aPlat(9760, R - 140, 64);
     aPlat(9860, R - 300, 120);
     aWall(10020, R - 380, 40, 24);
     aGem(9920, R - 336, 'emerald');
@@ -1427,7 +1371,7 @@
     aPlat(11000, R - 40, 80);
     aPad(11020, R - 40, 40, 17);
     aWall(11120, R - 430, 60, 300);       // tower 1 (top R-430)
-    aMover(11250, R - 470, 64, 'x', 50, 3000, 0);
+    aPlat(11250, R - 470, 64);
     aWall(11420, R - 510, 60, 330);       // tower 2 (top R-510)
     aRow(11126, R - 454, 2, 24, 'medium');
     aGem(11150, R - 480, 'ruby');
@@ -1480,7 +1424,7 @@
     aRow(16550, ROOF_COIN_Y, 5, 30, 'small');
     aRow(17450, ROOF_COIN_Y, 5, 30, 'small');
     aDense(16950, 17350);
-    aMover(17000, R - 120, 64, 'y', 60, 3000, 0);
+    aPlat(17000, R - 120, 64);
     aPlat(17120, R - 260, 100);
     aGem(17170, R - 296, 'ruby');
 
@@ -1544,16 +1488,6 @@
       d.x = d.bx + Math.sin(a) * d.rx - d.w / 2;
       d.y = d.by + Math.cos(a * 2) * d.ry - d.h / 2;
     }
-    function aMovePlatforms(list, t, p) {
-      for (var i = 0; i < list.length; i += 1) {
-        var m = list[i];
-        var ox = m.x, oy = m.y;
-        var off = Math.sin(t / m.period * TAU + m.phase) * m.range;
-        m.x = m.bx + (m.axis === 'x' ? off : 0);
-        m.y = m.by + (m.axis === 'y' ? off : 0);
-        if (p && p.grounded && p.groundTile === m) { p.x += m.x - ox; p.y += m.y - oy; }
-      }
-    }
     function aCrumbleStep(list, t, p, api) {
       for (var c = 0; c < list.length; c += 1) {
         var cr = list[c];
@@ -1568,20 +1502,17 @@
       A.crystals.forEach(function (c) { c.taken = false; });
       A.crumbles.forEach(function (c) { c.state = 'solid'; c.at = 0; });
       A.sections.forEach(function (s) { s.seen = false; });
-      aMovePlatforms(A.movers, 0, null);
     }
-    aMovePlatforms(A.movers, 0, null);
     A.drones.forEach(function (d) { aDronePos(d, 0); });
 
     function aSolids() {
-      var out = A.platforms.concat(A.walls, A.movers, A.pads);
+      var out = A.platforms.concat(A.walls, A.pads);
       for (var i = 0; i < A.crumbles.length; i += 1) if (A.crumbles[i].state !== 'gone') out.push(A.crumbles[i]);
       return out;
     }
 
     function aUpdate(t, api) {
       var p = api.player;
-      aMovePlatforms(A.movers, t, p);
       aCrumbleStep(A.crumbles, t, p, api);
       A.drones.forEach(function (d) { aDronePos(d, t); });
       var sec = aSectionAt(p.x);
@@ -1659,16 +1590,6 @@
             ctx.drawImage(wimg, 0, 0, wimg.naturalWidth * bw / 32, wimg.naturalHeight * bh / 32, x + bx, y + by, bw, bh);
           }
         } else { ctx.fillStyle = '#4a3a5c'; ctx.fillRect(x, y, w.w, w.h); }
-      }
-      var mimg = art['moving-platform'];
-      for (i = 0; i < A.movers.length; i += 1) {
-        var m = A.movers[i];
-        if (!inView(m.x, m.w, camX)) continue;
-        x = Math.round(m.x - camX); y = Math.round(m.y + OFFSET_Y);
-        if (drawAtlasFrame(ctx, art['atlas-structures'], 3, 5, atlasLoop(t + m.bx, 6, 130), 6,
-          x, y - 14, m.w, m.h + 24)) {}
-        else if (ready(mimg)) ctx.drawImage(mimg, x, y, m.w, m.h);
-        else { ctx.fillStyle = '#2e8f9e'; ctx.fillRect(x, y, m.w, m.h); }
       }
       var cimg = art['crumble-platform'];
       for (i = 0; i < A.crumbles.length; i += 1) {
@@ -2103,7 +2024,7 @@
             Math.min(6, Math.floor((t - night.perchAt) / Math.max(1, NT.perchMs / 7))) : 0;
           if (!drawAtlasFrame(ctx, art['atlas-night'], 2, 6, perchFrame, 7,
             prx - 12, pry - 30, pr.w + 24, pr.h + 36)) {
-            if (ready(art['moving-platform'])) ctx.drawImage(art['moving-platform'], prx, pry, pr.w, pr.h);
+            if (ready(art['sky-girder'])) drawTiled(ctx, art['sky-girder'], prx, pry, pr.w, pr.h, 48);
             else { ctx.fillStyle = '#2e8f9e'; ctx.fillRect(prx, pry, pr.w, pr.h); }
           }
         }
@@ -2150,11 +2071,11 @@
 
     function solids() {
       if (nightActive()) {
-        var nightOut = nightSolids().concat(aSolids(), movers);
+        var nightOut = nightSolids().concat(aSolids());
         for (var n = 0; n < crumbles.length; n += 1) if (crumbles[n].state !== 'gone') nightOut.push(crumbles[n]);
         return nightOut;
       }
-      var out = walls.concat(movers, pads);
+      var out = walls.concat(pads);
       for (var i = 0; i < crumbles.length; i += 1) if (crumbles[i].state !== 'gone') out.push(crumbles[i]);
       return out;
     }
@@ -2328,25 +2249,6 @@
           ctx.fillStyle = '#4a3a5c';
           ctx.fillRect(wx, wy, w.w, w.h);
         }
-        if (w.crawl) {
-          if (!drawGridCell(ctx, art['ground-hazards'], 15,
-            wx, wy + w.h - 42, w.w, 68)) {
-            ctx.fillStyle = 'rgba(0,0,0,0.45)';
-            ctx.fillRect(wx, wy + w.h, w.w, 26);
-          }
-        }
-      }
-      // Moving platforms.
-      var mimg = art['moving-platform'];
-      for (i = 0; i < movers.length; i += 1) {
-        var m = movers[i];
-        if (!inView(m.x, m.w, camX)) continue;
-        var mx = Math.round(m.x - camX);
-        var my = Math.round(m.y + OFFSET_Y);
-        if (drawAtlasFrame(ctx, structureAtlas, 3, 5, atlasLoop(t + m.bx, 6, 130), 6,
-          mx, my - 14, m.w, m.h + 24)) {}
-        else if (ready(mimg)) ctx.drawImage(mimg, mx, my, m.w, m.h);
-        else { ctx.fillStyle = '#2e8f9e'; ctx.fillRect(mx, my, m.w, m.h); }
       }
       // Crumbling platforms.
       var cimg = art['crumble-platform'];
@@ -2531,7 +2433,6 @@
       }
       walls.forEach(function (w) { box(w, '#c48bff'); });
       L.platforms.forEach(function (p) { box(p, '#7cff82'); });
-      movers.forEach(function (m) { box(m, '#3cf2ff'); });
       crumbles.forEach(function (c) { box(c, c.state === 'gone' ? '#553' : '#ffb347'); });
       pads.forEach(function (p) { box(p, '#ff2fd0'); });
       tags.forEach(function (t) { box(t, '#ffffff'); });
@@ -2701,7 +2602,7 @@
       timeBonusMs: function () { return timeBonusMs; },
       // Read-only access for tests / layout tooling.
       data: {
-        gaps: gaps, walls: walls, movers: movers, crumbles: crumbles, pads: pads,
+        gaps: gaps, walls: walls, crumbles: crumbles, pads: pads,
         lasers: lasers, vents: vents, gems: gems, relics: relics, tags: tags,
         crystals: crystals, signs: signs, zones: zones, trails: trails,
         skyZones: skyZoneNames, floorSolids: floorSolids, nightTrain: NT, level1A: A,
