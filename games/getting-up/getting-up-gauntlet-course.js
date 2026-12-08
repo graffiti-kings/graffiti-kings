@@ -92,7 +92,9 @@
       walls.push(b);
       return b;
     }
-    function groundWall(x, w, h) { return wall(x, F - h, w, h, { ground: true }); }
+    function floatingBlock(x, y, w) {
+      return wall(x, y, w, 16, { material: 'rock', playerFootOffsetY: 2 });
+    }
     function crumble(x, y, w) {
       var c = { x: x, y: y, w: w || 48, h: 16, state: 'solid', at: 0, delay: 380,
         respawn: 2600, kind: 'crumble' };
@@ -214,7 +216,7 @@
     coinRow(780, 126, 4, 26, 'small');
     rat(900, 1030);
     // Floating-wall stairway that climbs off the top of the screen.
-    groundWall(1060, 40, 64);
+    floatingBlock(1060, F - 64, 40);
     wall(1140, 70, 40, 24);
     wall(1220, -10, 40, 24);
     wall(1300, -90, 40, 24);
@@ -306,7 +308,7 @@
     vent(4600, 2400, 1000, 0);
     bot(4700, 4840, F, 1.15);
     vent(4930, 2400, 1000, 1200);
-    groundWall(5050, 40, 64);
+    floatingBlock(5050, F - 64, 40);
     wall(5110, 60, 40, 24);
     crystal(5130, 30);
     bot(5200, 5340, F, 1.2);
@@ -365,18 +367,18 @@
 
     // ZONE 4 · WALL CLIMB (9000–11400) --------------------------------
     zone(9030, 'WALL CLIMB');
-    groundWall(9250, 40, 64);
+    floatingBlock(9250, F - 64, 40);
     crate(9380);
-    groundWall(9420, 40, 114);
+    floatingBlock(9420, F - 114, 40);
     plat(9520, 120, 60, 'rock');
     box(9540, 70, 'mystery', 'touch');
-    groundWall(9620, 50, 184);
+    floatingBlock(9620, F - 184, 50);
     plat(9730, 40, 60, 'rock');
-    groundWall(9850, 100, 254);
+    floatingBlock(9850, F - 254, 100);
     coin(9640, 4, 'medium', 'wall-climb');
     coin(9760, 14, 'medium', 'wall-climb');
     coin(9870, -66, 'large', 'wall-climb');
-    // Hidden: pad on the tower top -> CROWN VAULT (y -480).
+    // Hidden: pad on the highest block -> CROWN VAULT (y -480).
     pad(9905, -40, 40, 18);
     sky(10000, -480, 320, 'rock', 'CROWN VAULT');
     wall(10296, -560, 24, 80);
@@ -495,7 +497,7 @@
     coinRow(18790, 204, 3, 24, 'small', 'crawl-two');
     coinRow(18670, 134, 6, 32, 'small');
     // Stair to BUS STOP ROOF.
-    groundWall(18920, 40, 64);
+    floatingBlock(18920, F - 64, 40);
     wall(19000, 70, 40, 24);
     wall(19080, -10, 40, 24);
     sky(19160, -90, 200, 'rock', 'BUS STOP ROOF');
@@ -527,7 +529,7 @@
     wallTag(20990, 'million-sold', 1000, 70);
     tealRat(20950, 21080);
     // Final hidden roof above the finish.
-    groundWall(21150, 40, 74);
+    floatingBlock(21150, F - 74, 40);
     wall(21240, 60, 40, 24);
     wall(21320, -20, 40, 24);
     sky(21400, -110, 360, 'brick', 'ALL CITY ROOF');
@@ -2328,6 +2330,12 @@
         if (!inView(w.x, w.w, camX)) continue;
         var wx = Math.round(w.x - camX);
         var wy = w.y + OFFSET_Y;
+        if (w.material === 'rock') {
+          var rock = api.images.floatingRock;
+          if (ready(rock)) drawTiled(ctx, rock, wx, wy, w.w, w.h, 16);
+          else { ctx.fillStyle = '#394050'; ctx.fillRect(wx, wy, w.w, w.h); }
+          continue;
+        }
         if (drawAtlasFrame(ctx, structureAtlas, 4, 5, Math.abs(Math.floor(w.x / 40)) % 6, 6,
           wx, wy, w.w, w.h, WALL_CAP_TRIM)) {}
         else if (ready(wimg)) {
