@@ -1214,7 +1214,6 @@
       player.vy = 0;
       jumpsUsed = 0;
       player.invuln = INVULN_TIME;
-      if (courseExt && courseExt.onRespawn) courseExt.onRespawn(courseApi, runElapsedMs);
       backflipActive = false;
       setPlayerAnimation('hurt');
       sprayTimer = 0;
@@ -2126,7 +2125,9 @@
         if (!marker.active && rectsOverlap(player, marker)) {
           marker.active = true;
           checkpointX = Math.max(checkpointX, marker.x);
-          xp += 250;
+          var checkpointXp = 250;
+          xp += checkpointXp;
+          if (courseExt && courseExt.onCheckpoint) courseExt.onCheckpoint(runElapsedMs, checkpointXp);
           window.dispatchEvent(new CustomEvent('nbg-checkpoint', {
             detail: { xp: xp, x: marker.x }
           }));
@@ -3135,14 +3136,18 @@
         ctx.restore();
       }
 
-      var checkX = Math.round(checkpoint.x - cameraX);
-      var checkpointY = checkpoint.y + FOREGROUND_VISUAL_OFFSET_Y;
-      var checkpointVisible = checkX + checkpoint.w >= 0 && checkX <= WIDTH;
-      if (checkpointVisible && images.checkpoint)
-        ctx.drawImage(images.checkpoint, checkX, checkpointY, checkpoint.w, checkpoint.h);
-      if (checkpointVisible && checkpoint.active) {
-        ctx.fillStyle = '#7cff82';
-        ctx.fillRect(checkX + 12, checkpointY + 8, 10, 8);
+      if (courseExt && courseExt.drawCheckpoint) {
+        courseExt.drawCheckpoint(ctx, courseApi, checkpoint);
+      } else {
+        var checkX = Math.round(checkpoint.x - cameraX);
+        var checkpointY = checkpoint.y + FOREGROUND_VISUAL_OFFSET_Y;
+        var checkpointVisible = checkX + checkpoint.w >= 0 && checkX <= WIDTH;
+        if (checkpointVisible && images.checkpoint)
+          ctx.drawImage(images.checkpoint, checkX, checkpointY, checkpoint.w, checkpoint.h);
+        if (checkpointVisible && checkpoint.active) {
+          ctx.fillStyle = '#7cff82';
+          ctx.fillRect(checkX + 12, checkpointY + 8, 10, 8);
+        }
       }
 
       var finishX = Math.round(finish.x - cameraX);
@@ -3283,10 +3288,6 @@
 
     function drawSecretNotification(time) {
       if (time >= secretNotificationUntil) return;
-      if (courseExt && courseExt.drawBonusNotice) {
-        courseExt.drawBonusNotice(ctx, secretNotificationText, 37, '#ffd46a', secretNotificationUntil - time);
-        return;
-      }
       ctx.save();
       ctx.font = 'bold 15px Courier New';
       ctx.textAlign = 'center';
@@ -3299,10 +3300,6 @@
 
     function drawRewardNotification(time) {
       if (time >= rewardNotificationUntil) return;
-      if (courseExt && courseExt.drawBonusNotice) {
-        courseExt.drawBonusNotice(ctx, rewardNotificationText, 58, '#61eaff', rewardNotificationUntil - time);
-        return;
-      }
       ctx.save();
       ctx.font = 'bold 13px Courier New';
       ctx.textAlign = 'center';
@@ -3315,10 +3312,6 @@
 
     function drawBalloonRewardNotification(time) {
       if (time >= balloonRewardNotificationUntil) return;
-      if (courseExt && courseExt.drawBonusNotice) {
-        courseExt.drawBonusNotice(ctx, balloonRewardNotificationText, 79, '#ff6fa8', balloonRewardNotificationUntil - time);
-        return;
-      }
       ctx.save();
       ctx.font = 'bold 18px Courier New';
       ctx.textAlign = 'center';
@@ -3368,9 +3361,11 @@
       ctx.restore();
       if (courseExt && courseExt.drawHud) courseExt.drawHud(ctx, courseApi, runElapsedMs);
       drawSpeedrunHud(runElapsedMs);
-      drawSecretNotification(runElapsedMs);
-      drawRewardNotification(runElapsedMs);
-      drawBalloonRewardNotification(runElapsedMs);
+      if (!courseExt) {
+        drawSecretNotification(runElapsedMs);
+        drawRewardNotification(runElapsedMs);
+        drawBalloonRewardNotification(runElapsedMs);
+      }
       drawOverlay();
     }
 
