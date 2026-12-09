@@ -659,8 +659,7 @@
     }
     // Height of the walkable deck inside each source cell, below its trim and rails.
     var LANDING_CAPS = {
-      0: [45, 45, 60, 50, 48, 45],
-      1: [51, 67, 96, 96, 51, 57]
+      0: [45, 45, 60, 50, 48, 45]
     };
     function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
       var cap = LANDING_CAPS[row][frame];
@@ -695,15 +694,34 @@
       return true;
     }
 
-    function drawBouncePad(ctx, x, y, width, age) {
-      var squash = age < 160 ? 4 : 0;
+    var SPRING_CAP_TOPS = [47, 62, 93, 92, 47, 47];
+    var SPRING_COMPRESSION = [0, 2, 4, 4, 0, 0];
+
+    function drawBouncePad(ctx, x, pad, age) {
       var frame = age < 360 ? Math.min(5, Math.floor(age / 60)) : 0;
-      if (drawLandingFrame(ctx, 1, frame, x, y, width, 24 - squash)) return;
-      var img = art['bounce-pad'];
-      if (ready(img)) ctx.drawImage(img, x, y, width, 12 - squash);
-      else {
+      var height = pad.h - SPRING_COMPRESSION[frame];
+      var baseY = pad.y + pad.h + OFFSET_Y;
+      var atlas = art['atlas-structures'];
+      if (ready(atlas)) {
+        var layout = ATLAS_LAYOUTS.structures;
+        var row = layout.rows[1];
+        var sx = atlas.naturalWidth / layout.w;
+        var sy = atlas.naturalHeight / layout.h;
+        var cap = SPRING_CAP_TOPS[frame];
+        // Keep the release effect above the cap, and cut the crop at the base.
+        var top = frame === 4 ? 0 : cap;
+        var sourceHeight = 165 - top;
+        var drawHeight = height * sourceHeight / (165 - cap);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(atlas, (row.c[frame] - row.fw / 2) * sx, (row.y + top) * sy,
+          row.fw * sx, sourceHeight * sy, x, baseY - drawHeight, pad.w, drawHeight);
+        ctx.restore();
+      } else if (ready(art['bounce-pad'])) {
+        ctx.drawImage(art['bounce-pad'], x, baseY - height, pad.w, height);
+      } else {
         ctx.fillStyle = '#ff2fd0';
-        ctx.fillRect(x, y, width, 12 - squash);
+        ctx.fillRect(x, baseY - height, pad.w, height);
       }
     }
     function atlasLoop(t, frames, frameMs) { return Math.floor(t / frameMs) % frames; }
@@ -1747,7 +1765,7 @@
         var pd = A.pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
         var padAge = t - (pd.lastBounceAt || -9999);
-        drawBouncePad(ctx, Math.round(pd.x - camX), pd.y + OFFSET_Y, pd.w, padAge);
+        drawBouncePad(ctx, Math.round(pd.x - camX), pd, padAge);
       }
       // Low gantry beams with hangers running up off-screen.
       for (i = 0; i < A.beams.length; i += 1) {
@@ -2395,13 +2413,12 @@
         var pd = pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
         var px = Math.round(pd.x - camX);
-        var py = pd.y + OFFSET_Y;
         var groundPadAge = t - (pd.lastBounceAt || -9999);
-        drawBouncePad(ctx, px, py, pd.w, groundPadAge);
+        drawBouncePad(ctx, px, pd, groundPadAge);
         if (groundPadAge >= 0 && groundPadAge < 420) {
           drawAtlasStrip(ctx, art['atlas-vfx'], 0, 0, 0.23, 0.25,
             Math.min(4, Math.floor(groundPadAge / 84)), 5,
-            px - pd.w * 0.35, py - 18, pd.w * 1.7, 34);
+            px - pd.w * 0.35, pd.y + OFFSET_Y - 18, pd.w * 1.7, 34);
         }
       }
       // Flame vent grates.
