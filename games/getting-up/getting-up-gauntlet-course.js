@@ -381,7 +381,6 @@
     // Hidden: pad on the highest block -> CROWN VAULT (y -480).
     pad(9905, -40, 40, 18);
     sky(10000, -480, 320, 'rock', 'CROWN VAULT');
-    wall(10296, -560, 24, 80);
     relic(10160, -506, 'crown');
     gem(10070, -510, 'diamond');
     coin(10110, -520, 'mega');
