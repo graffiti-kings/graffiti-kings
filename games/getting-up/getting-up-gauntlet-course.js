@@ -19,7 +19,7 @@
  *
  * Hidden: NIGHT TRAIN easter egg (faint wall just before the flag — spray it).
  * Shortcut: tap 1 + 9 together to start on the night-train perch (5s drop).
- * LEVEL 1A: the night-train carriage run, x ~300 -> the finish flag, with its own
+ * LEVEL 1A: the night-train carriage run, x ~300 -> the finish, with its own
  *   obstacles (gantries, signal lasers, drones) and sky structures to hidden riches.
  *
  * Debug: add ?gu-debug=1 to the page URL. Keys 0-8 jump to zone starts, 9 to the night-train wall,
@@ -757,6 +757,7 @@
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
     loadArt('checkpoint-flag', ART + 'checkpoint-flag-runtime.webp');
+    loadArt('finale-mural', ART + 'finale-mural-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
     var undergroundPanels = [1, 2, 3].map(function (number) {
@@ -797,7 +798,6 @@
       { a: 'ground-zones-a', c: 5, x: 2730, b: F, w: 54,  h: 48 },
       { a: 'ground-zones-b', c: 1, x: 9820, b: F, w: 92,  h: 92 },
       { a: 'ground-zones-b', c: 3, x:11200, b: F, w: 78,  h: 118 },
-      { a: 'ground-zones-b', c:15, x:21680, b: F, w: 176, h: 198 },
       { a: 'ground-pickups', c:14, x: 3650, b: F, w: 46, h: 34 }
     ];
 
@@ -1012,15 +1012,35 @@
       ctx.restore();
     }
 
-    function drawCourseFinish(ctx, api, finish, t) {
-      if (!ready(art['ground-transitions'])) return false;
-      var approaching = Math.abs(api.player.x - finish.x) < 420;
-      var cell = api.complete ? 11 : approaching ? 10 : 9;
-      var w = api.complete ? 94 : 64;
-      var h = api.complete ? 94 : 98;
-      drawGridCell(ctx, art['ground-transitions'], cell,
-        finish.x - api.cameraX - (w - finish.w) / 2,
-        finish.y + OFFSET_Y + finish.h - h, w, h);
+    function drawCourseFinish(ctx, api, finish) {
+      var mural = art['finale-mural'];
+      var width = 256;
+      // Align the doorway, 81% across the mural, with the finish trigger.
+      var left = finish.x - width * 0.81;
+      if (ready(mural) && inView(left, width, api.cameraX)) {
+        var height = width * mural.naturalHeight / mural.naturalWidth;
+        var x = Math.round(left - api.cameraX);
+        var pavementY = finish.y + finish.h + OFFSET_Y;
+        var y = pavementY - height;
+        var portalX = x + width * 0.81;
+        var portalFloor = y + height * 0.96;
+        // Fill the transparent opening behind the artwork with a lit passage.
+        ctx.save();
+        var glow = ctx.createLinearGradient(portalX, y + height * 0.4, portalX, portalFloor);
+        glow.addColorStop(0, '#170827');
+        glow.addColorStop(0.72, '#20104a');
+        glow.addColorStop(1, '#5e2d93');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.moveTo(portalX - width * 0.11, portalFloor);
+        ctx.lineTo(portalX - width * 0.11, y + height * 0.66);
+        ctx.ellipse(portalX, y + height * 0.66, width * 0.11, height * 0.25, 0, Math.PI, 2 * Math.PI);
+        ctx.lineTo(portalX + width * 0.11, portalFloor);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.drawImage(mural, x, y, width, height);
+      }
       return true;
     }
 
@@ -1298,7 +1318,7 @@
     // back toward the start. When the camera brakes, triple-jump onto the
     // hidden perch before the carriage leaves the screen (= death). After
     // 5s the perch vanishes; hop carriage to carriage, against the flow,
-    // to the flag. Touching anything but a carriage = instant death.
+    // to the finish. Touching anything but a carriage = instant death.
     // ------------------------------------------------------------------
     // Carriages run on the existing bridge track (same size and line as the
     // scenery convoy, which is hidden while the night train runs).
@@ -1308,7 +1328,7 @@
     var CAR_SCREEN_Y = env.TRAIN_SCREEN_Y === undefined ? 72 : env.TRAIN_SCREEN_Y;
     var RAIL_Y = Math.round(CAR_SCREEN_Y + CAR_H * 0.175 - OFFSET_Y); // roof line (world y)
     var NT = {
-      tag: { x: 21760, y: F - 70, w: 72, h: 46 },
+      tag: { x: 21350, y: F - 70, w: 72, h: 46 },
       railY: RAIL_Y,          // carriage roof (world y)
       rideStartX: 1500,       // spraying the wall warps the ride train here (Level 1A start)
       lockCamX: 200,          // camera stops here during the ride
@@ -1338,7 +1358,7 @@
     // ==================================================================
     // LEVEL 1A — the night-train run. After the perch drop the runner hops
     // carriages (flowing toward the start) the whole length of the street,
-    // x ~300 -> the finish flag. Everything below is active only while the
+    // x ~300 -> the finish. Everything below is active only while the
     // night train runs: fixed-world obstacles (low gantry beams, signal
     // lasers, drones), floating sky structures that climb off-screen to
     // hidden riches, and dense carriage runs under every sky structure so
