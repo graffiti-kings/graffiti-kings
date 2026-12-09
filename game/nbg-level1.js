@@ -3769,7 +3769,8 @@
           return !deferredKeyLookup[key];
         });
         var criticalAssetKeys = mobileGettingUp ? worldKeys.filter(function (key) {
-          return /^(sky|behind1|mid1|skyline1|wall|street|bridge|coin|floorCrate|floatingBrick|floatingRock)$/.test(key);
+          // A random parachute rat can start descending on the first simulation tick.
+          return /^(sky|behind1|mid1|skyline1|wall|street|bridge|coin|floorCrate|floatingBrick|floatingRock|parachuteRat[ABC])$/.test(key);
         }) : worldKeys;
         var startingSheets = mobileGettingUp && new Set(animationKeys.filter(function (key) {
           return /^(idle|idleRight|run|jump|fall|spray)$/.test(key);

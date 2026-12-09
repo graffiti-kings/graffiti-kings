@@ -206,10 +206,15 @@ try {
     await mobileGame.goto(origin + '/games/getting-up/?fighter=punk', { waitUntil: 'domcontentloaded' });
     await mobileGame.locator('#overlay-btn-reset:enabled').waitFor({ timeout: 10000 });
     assert.equal(await mobileGame.evaluate(() => window.NBGLevel1State.renderWidth), 480);
+    assert.deepEqual(await mobileGame.evaluate(() => {
+      const { requiredAssets, assetStatus } = window.NBGLevel1State;
+      return requiredAssets.filter(key => /^parachuteRat[ABC]$/.test(key) && assetStatus[key]?.loaded).sort();
+    }), ['parachuteRatA', 'parachuteRatB', 'parachuteRatC']);
     await mobileGame.locator('[data-control="jump"]').tap();
     await mobileGame.waitForFunction(() => {
       const state = window.NBGLevel1State;
-      return state.running && state.jumpsUsed > 0;
+      return state.running && state.jumpsUsed > 0 &&
+        state.parachuteRats.some(rat => state.objectImages[rat.variant]?.naturalWidth > 0);
     }, undefined, { timeout: 2000 });
   } finally {
     releaseMobileArt();
