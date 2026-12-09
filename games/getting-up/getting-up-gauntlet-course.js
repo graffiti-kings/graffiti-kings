@@ -19,7 +19,7 @@
  *
  * Hidden: NIGHT TRAIN easter egg (faint wall just before the flag — spray it).
  * Shortcut: tap 1 + 9 together to start on the night-train perch (5s drop).
- * LEVEL 1A: the night-train carriage run, x ~300 -> the finish flag, with its own
+ * LEVEL 1A: the night-train carriage run, x ~300 -> the finish, with its own
  *   obstacles (gantries, signal lasers, drones) and sky structures to hidden riches.
  *
  * Debug: add ?gu-debug=1 to the page URL. Keys 0-8 jump to zone starts, 9 to the night-train wall,
@@ -381,7 +381,6 @@
     // Hidden: pad on the highest block -> CROWN VAULT (y -480).
     pad(9905, -40, 40, 18);
     sky(10000, -480, 320, 'rock', 'CROWN VAULT');
-    wall(10296, -560, 24, 80);
     relic(10160, -506, 'crown');
     gem(10070, -510, 'diamond');
     coin(10110, -520, 'mega');
@@ -660,8 +659,7 @@
     }
     // Height of the walkable deck inside each source cell, below its trim and rails.
     var LANDING_CAPS = {
-      0: [45, 45, 60, 50, 48, 45],
-      1: [51, 67, 96, 96, 51, 57]
+      0: [45, 45, 60, 50, 48, 45]
     };
     function drawLandingFrame(ctx, row, frame, x, surfaceY, w, h) {
       var cap = LANDING_CAPS[row][frame];
@@ -696,15 +694,34 @@
       return true;
     }
 
-    function drawBouncePad(ctx, x, y, width, age) {
-      var squash = age < 160 ? 4 : 0;
+    var SPRING_CAP_TOPS = [47, 62, 93, 92, 47, 47];
+    var SPRING_COMPRESSION = [0, 2, 4, 4, 0, 0];
+
+    function drawBouncePad(ctx, x, pad, age) {
       var frame = age < 360 ? Math.min(5, Math.floor(age / 60)) : 0;
-      if (drawLandingFrame(ctx, 1, frame, x, y, width, 24 - squash)) return;
-      var img = art['bounce-pad'];
-      if (ready(img)) ctx.drawImage(img, x, y, width, 12 - squash);
-      else {
+      var height = pad.h - SPRING_COMPRESSION[frame];
+      var baseY = pad.y + pad.h + OFFSET_Y;
+      var atlas = art['atlas-structures'];
+      if (ready(atlas)) {
+        var layout = ATLAS_LAYOUTS.structures;
+        var row = layout.rows[1];
+        var sx = atlas.naturalWidth / layout.w;
+        var sy = atlas.naturalHeight / layout.h;
+        var cap = SPRING_CAP_TOPS[frame];
+        // Keep the release effect above the cap, and cut the crop at the base.
+        var top = frame === 4 ? 0 : cap;
+        var sourceHeight = 165 - top;
+        var drawHeight = height * sourceHeight / (165 - cap);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(atlas, (row.c[frame] - row.fw / 2) * sx, (row.y + top) * sy,
+          row.fw * sx, sourceHeight * sy, x, baseY - drawHeight, pad.w, drawHeight);
+        ctx.restore();
+      } else if (ready(art['bounce-pad'])) {
+        ctx.drawImage(art['bounce-pad'], x, baseY - height, pad.w, height);
+      } else {
         ctx.fillStyle = '#ff2fd0';
-        ctx.fillRect(x, y, width, 12 - squash);
+        ctx.fillRect(x, baseY - height, pad.w, height);
       }
     }
     function atlasLoop(t, frames, frameMs) { return Math.floor(t / frameMs) % frames; }
@@ -758,6 +775,7 @@
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
     loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
     loadArt('checkpoint-flag', ART + 'checkpoint-flag-runtime.webp');
+    loadArt('finale-mural', ART + 'finale-mural-runtime.webp');
     loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
     var undergroundPanels = [1, 2, 3].map(function (number) {
@@ -796,11 +814,8 @@
     var PHASE2_PROPS = [
       { a: 'ground-zones-a', c: 0, x: 120,  b: F, w: 150, h: 112 },
       { a: 'ground-zones-a', c: 5, x: 2730, b: F, w: 54,  h: 48 },
-      { a: 'ground-zones-a', c: 9, x: 5050, b: F, w: 62,  h: 98 },
-      { a: 'ground-zones-b', c: 1, x: 9820, b: F, w: 92,  h: 152 },
+      { a: 'ground-zones-b', c: 1, x: 9820, b: F, w: 92,  h: 92 },
       { a: 'ground-zones-b', c: 3, x:11200, b: F, w: 78,  h: 118 },
-      { a: 'ground-zones-b', c: 7, x:13800, b: F, w: 92,  h: 66 },
-      { a: 'ground-zones-b', c:15, x:21680, b: F, w: 176, h: 198 },
       { a: 'ground-pickups', c:14, x: 3650, b: F, w: 46, h: 34 }
     ];
 
@@ -864,8 +879,11 @@
     function drawCourseHazard(ctx, api, hazard) {
       if (hazard.type !== 'spikes' || !ready(art['ground-hazards'])) return false;
       var x = hazard.x - api.cameraX;
+      var height = hazard.h + 8;
+      // The spike tray ends at row 202 of its 256px atlas cell.
+      var baseY = hazard.y + hazard.h + OFFSET_Y;
       drawGridCell(ctx, art['ground-hazards'], 13,
-        x - 4, hazard.y + OFFSET_Y - 8, hazard.w + 8, hazard.h + 8);
+        x - 4, baseY - height * (202 / 256), hazard.w + 8, height);
       return true;
     }
 
@@ -1012,15 +1030,35 @@
       ctx.restore();
     }
 
-    function drawCourseFinish(ctx, api, finish, t) {
-      if (!ready(art['ground-transitions'])) return false;
-      var approaching = Math.abs(api.player.x - finish.x) < 420;
-      var cell = api.complete ? 11 : approaching ? 10 : 9;
-      var w = api.complete ? 94 : 64;
-      var h = api.complete ? 94 : 98;
-      drawGridCell(ctx, art['ground-transitions'], cell,
-        finish.x - api.cameraX - (w - finish.w) / 2,
-        finish.y + OFFSET_Y + finish.h - h, w, h);
+    function drawCourseFinish(ctx, api, finish) {
+      var mural = art['finale-mural'];
+      var width = 256;
+      // Align the doorway, 81% across the mural, with the finish trigger.
+      var left = finish.x - width * 0.81;
+      if (ready(mural) && inView(left, width, api.cameraX)) {
+        var height = width * mural.naturalHeight / mural.naturalWidth;
+        var x = Math.round(left - api.cameraX);
+        var pavementY = finish.y + finish.h + OFFSET_Y;
+        var y = pavementY - height;
+        var portalX = x + width * 0.81;
+        var portalFloor = y + height * 0.96;
+        // Fill the transparent opening behind the artwork with a lit passage.
+        ctx.save();
+        var glow = ctx.createLinearGradient(portalX, y + height * 0.4, portalX, portalFloor);
+        glow.addColorStop(0, '#170827');
+        glow.addColorStop(0.72, '#20104a');
+        glow.addColorStop(1, '#5e2d93');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.moveTo(portalX - width * 0.11, portalFloor);
+        ctx.lineTo(portalX - width * 0.11, y + height * 0.66);
+        ctx.ellipse(portalX, y + height * 0.66, width * 0.11, height * 0.25, 0, Math.PI, 2 * Math.PI);
+        ctx.lineTo(portalX + width * 0.11, portalFloor);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+        ctx.drawImage(mural, x, y, width, height);
+      }
       return true;
     }
 
@@ -1050,6 +1088,10 @@
       var x = enemy.x - api.cameraX - (w - enemy.w) / 2;
       if (x + w < -60 || x > VIEW_W + 60) return true;
       var y = enemy.y + (enemy.bob || 0) + OFFSET_Y + enemy.h - h;
+      if (enemy.type === 'turquoiseRat') {
+        // Running and defeat frames have different amounts of padding below them.
+        y += h * (1 - (cell === 5 ? 229 : 193) / 256);
+      }
       var facing = enemy.vx < 0 ? -1 : 1;
       if ((enemy.type === 'rat' || enemy.type === 'turquoiseRat' || enemy.type === 'brownRat') &&
           enemy.attackUntil > t) {
@@ -1294,7 +1336,7 @@
     // back toward the start. When the camera brakes, triple-jump onto the
     // hidden perch before the carriage leaves the screen (= death). After
     // 5s the perch vanishes; hop carriage to carriage, against the flow,
-    // to the flag. Touching anything but a carriage = instant death.
+    // to the finish. Touching anything but a carriage = instant death.
     // ------------------------------------------------------------------
     // Carriages run on the existing bridge track (same size and line as the
     // scenery convoy, which is hidden while the night train runs).
@@ -1304,7 +1346,7 @@
     var CAR_SCREEN_Y = env.TRAIN_SCREEN_Y === undefined ? 72 : env.TRAIN_SCREEN_Y;
     var RAIL_Y = Math.round(CAR_SCREEN_Y + CAR_H * 0.175 - OFFSET_Y); // roof line (world y)
     var NT = {
-      tag: { x: 21760, y: F - 70, w: 72, h: 46 },
+      tag: { x: 21350, y: F - 70, w: 72, h: 46 },
       railY: RAIL_Y,          // carriage roof (world y)
       rideStartX: 1500,       // spraying the wall warps the ride train here (Level 1A start)
       lockCamX: 200,          // camera stops here during the ride
@@ -1334,7 +1376,7 @@
     // ==================================================================
     // LEVEL 1A — the night-train run. After the perch drop the runner hops
     // carriages (flowing toward the start) the whole length of the street,
-    // x ~300 -> the finish flag. Everything below is active only while the
+    // x ~300 -> the finish. Everything below is active only while the
     // night train runs: fixed-world obstacles (low gantry beams, signal
     // lasers, drones), floating sky structures that climb off-screen to
     // hidden riches, and dense carriage runs under every sky structure so
@@ -1723,7 +1765,7 @@
         var pd = A.pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
         var padAge = t - (pd.lastBounceAt || -9999);
-        drawBouncePad(ctx, Math.round(pd.x - camX), pd.y + OFFSET_Y, pd.w, padAge);
+        drawBouncePad(ctx, Math.round(pd.x - camX), pd, padAge);
       }
       // Low gantry beams with hangers running up off-screen.
       for (i = 0; i < A.beams.length; i += 1) {
@@ -2371,13 +2413,12 @@
         var pd = pads[i];
         if (!inView(pd.x, pd.w, camX)) continue;
         var px = Math.round(pd.x - camX);
-        var py = pd.y + OFFSET_Y;
         var groundPadAge = t - (pd.lastBounceAt || -9999);
-        drawBouncePad(ctx, px, py, pd.w, groundPadAge);
+        drawBouncePad(ctx, px, pd, groundPadAge);
         if (groundPadAge >= 0 && groundPadAge < 420) {
           drawAtlasStrip(ctx, art['atlas-vfx'], 0, 0, 0.23, 0.25,
             Math.min(4, Math.floor(groundPadAge / 84)), 5,
-            px - pd.w * 0.35, py - 18, pd.w * 1.7, 34);
+            px - pd.w * 0.35, pd.y + OFFSET_Y - 18, pd.w * 1.7, 34);
         }
       }
       // Flame vent grates.
