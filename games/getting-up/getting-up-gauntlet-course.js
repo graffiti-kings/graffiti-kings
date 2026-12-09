@@ -861,8 +861,11 @@
     function drawCourseHazard(ctx, api, hazard) {
       if (hazard.type !== 'spikes' || !ready(art['ground-hazards'])) return false;
       var x = hazard.x - api.cameraX;
+      var height = hazard.h + 8;
+      // The spike tray ends at row 202 of its 256px atlas cell.
+      var baseY = hazard.y + hazard.h + OFFSET_Y;
       drawGridCell(ctx, art['ground-hazards'], 13,
-        x - 4, hazard.y + OFFSET_Y - 8, hazard.w + 8, hazard.h + 8);
+        x - 4, baseY - height * (202 / 256), hazard.w + 8, height);
       return true;
     }
 
@@ -1047,6 +1050,10 @@
       var x = enemy.x - api.cameraX - (w - enemy.w) / 2;
       if (x + w < -60 || x > VIEW_W + 60) return true;
       var y = enemy.y + (enemy.bob || 0) + OFFSET_Y + enemy.h - h;
+      if (enemy.type === 'turquoiseRat') {
+        // Running and defeat frames have different amounts of padding below them.
+        y += h * (1 - (cell === 5 ? 229 : 193) / 256);
+      }
       var facing = enemy.vx < 0 ? -1 : 1;
       if ((enemy.type === 'rat' || enemy.type === 'turquoiseRat' || enemy.type === 'brownRat') &&
           enemy.attackUntil > t) {
