@@ -1345,6 +1345,21 @@
     var CAR_GAP = env.TRAIN_GAP === undefined ? 2 : env.TRAIN_GAP;
     var CAR_SCREEN_Y = env.TRAIN_SCREEN_Y === undefined ? 72 : env.TRAIN_SCREEN_Y;
     var RAIL_Y = Math.round(CAR_SCREEN_Y + CAR_H * 0.175 - OFFSET_Y); // roof line (world y)
+    // Main roof and wheel contact rows measured on a 250px-high copy of each sprite.
+    var CARRIAGE_CONTACT_ROWS = {
+      trainNbg: [44, 223], trainWuf: [43, 225], trainAlcor: [44, 224],
+      trainSwaxp: [44, 236], trainPxjking: [43, 235], trainWpixal: [44, 226],
+      trainWaxcash: [44, 228], trainGetsulaid: [44, 236], trainTrustme: [43, 238],
+      trainWaxpmoon: [44, 228], trainJaerfdc: [43, 232], trainLsw: [43, 236],
+      trainAichunks: [44, 234], trainNfthive: [44, 237], trainCharliebuster: [44, 237],
+      trainHodlwars: [44, 237], trainCronx: [45, 225], trainJacksback: [43, 224],
+      trainAtomichub: [43, 232], trainRickyc: [44, 236], trainAflieblaze: [43, 239],
+      trainSarahpfly: [43, 248], trainJodiezoom: [44, 234], trainSavannah: [44, 234],
+      trainJust4uldn: [44, 233], trainTlm: [45, 236], trainBoneidolink: [45, 235],
+      trainFordacity: [44, 224], trainPunk: [44, 231], trainWaxgod: [44, 230],
+      trainKek: [43, 239], trainTrash: [44, 236], trainBuzz: [43, 238],
+      trainDeliciousagainpeter: [44, 223]
+    };
     var NT = {
       tag: { x: 21350, y: F - 70, w: 72, h: 46 },
       railY: RAIL_Y,          // carriage roof (world y)
@@ -2059,9 +2074,16 @@
       return out;
     }
 
+    function drawTrainCarriage(ctx, img, artKey, x, width) {
+      var rows = CARRIAGE_CONTACT_ROWS[artKey] || [44, 232];
+      var roofY = RAIL_Y + OFFSET_Y;
+      var scale = (env.TRAIN_WHEEL_SCREEN_Y - roofY) / (rows[1] - rows[0]);
+      ctx.drawImage(img, x, roofY - rows[0] * scale, width, 250 * scale);
+    }
+
     // Draw the night-train carriages in the bridge-track layer instead of the
     // scenery convoy. Returning true tells the engine to skip its convoy.
-    function drawBridgeTrack(ctx, api, t) {
+    function drawBridgeTrack(ctx, api) {
       if (!night.phase) return false;
       var camX = api.cameraX;
       for (var i = 0; i < night.cars.length; i += 1) {
@@ -2069,7 +2091,7 @@
         if (!inView(car.x, car.w, camX)) continue;
         var img = api.images[car.art];
         var cx = Math.round(car.x - camX);
-        if (img) ctx.drawImage(img, cx, CAR_SCREEN_Y, car.w, CAR_H);
+        if (img) drawTrainCarriage(ctx, img, car.art, cx, car.w);
         else {
           ctx.fillStyle = '#3b4a7a';
           ctx.fillRect(cx, car.y + OFFSET_Y, car.w, CAR_H - 20);
@@ -2092,15 +2114,6 @@
               ctx.lineTo(sx + k + 11, sy + sr.h);
               ctx.fill();
             }
-          }
-        }
-        if (i > 0 && car.stream) {
-          var lead = night.cars[i - 1];
-          var liveGap = car.x - (lead.x + lead.w);
-          if (liveGap >= -4 && liveGap <= 14) {
-            drawAtlasStrip(ctx, art['atlas-vfx'], 0.50, 0.50, 0.29, 0.25,
-              atlasLoop(t + i * 37, 5, 85), 5,
-              cx - 18, CAR_SCREEN_Y + CAR_H - 36, 44, 36);
           }
         }
       }
@@ -2689,6 +2702,7 @@
       sideSolids: function () { return nightActive() ? A.walls : walls; },
       cameraTargetX: cameraTargetX,
       drawBridgeTrack: drawBridgeTrack,
+      drawTrainCarriage: drawTrainCarriage,
       playerScale: playerScale,
       forceFinish: forceFinish,
       cameraTargetY: cameraTargetY,
