@@ -2642,7 +2642,7 @@
       // Count from the 10s reveal so cars roll in from the right edge.
       var raw = (((time - 10000) / 1000) * TRAIN_SPEED) % loopLen;
 
-      var sparks = [];
+      var sparks = courseId === 'getting-up-gauntlet' ? null : [];
       for (var k = 0; k < convoy.length; k += 1) {
         var img = convoy[k];
         if (!img) continue;
@@ -2656,14 +2656,16 @@
 
           ctx.drawImage(img, screenX, trainY, TRAIN_WIDTH, TRAIN_HEIGHT);
 
-          // Wheel spark positions — bottom of each car
-          var wheelY = trainY + TRAIN_HEIGHT - 2;
-          sparks.push({ x: screenX + TRAIN_WIDTH * 0.15, y: wheelY });
-          sparks.push({ x: screenX + TRAIN_WIDTH * 0.85, y: wheelY });
+          if (sparks) {
+            var wheelY = trainY + TRAIN_HEIGHT - 2;
+            sparks.push({ x: screenX + TRAIN_WIDTH * 0.15, y: wheelY });
+            sparks.push({ x: screenX + TRAIN_WIDTH * 0.85, y: wheelY });
+          }
         }
       }
 
       // Draw sparks
+      if (!sparks) return;
       for (var s = 0; s < sparks.length; s += 1) {
         var sp = sparks[s];
         if (Math.random() > 0.6) continue;

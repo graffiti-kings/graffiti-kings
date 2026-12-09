@@ -2061,7 +2061,7 @@
 
     // Draw the night-train carriages in the bridge-track layer instead of the
     // scenery convoy. Returning true tells the engine to skip its convoy.
-    function drawBridgeTrack(ctx, api, t) {
+    function drawBridgeTrack(ctx, api) {
       if (!night.phase) return false;
       var camX = api.cameraX;
       for (var i = 0; i < night.cars.length; i += 1) {
@@ -2092,15 +2092,6 @@
               ctx.lineTo(sx + k + 11, sy + sr.h);
               ctx.fill();
             }
-          }
-        }
-        if (i > 0 && car.stream) {
-          var lead = night.cars[i - 1];
-          var liveGap = car.x - (lead.x + lead.w);
-          if (liveGap >= -4 && liveGap <= 14) {
-            drawAtlasStrip(ctx, art['atlas-vfx'], 0.50, 0.50, 0.29, 0.25,
-              atlasLoop(t + i * 37, 5, 85), 5,
-              cx - 18, CAR_SCREEN_Y + CAR_H - 36, 44, 36);
           }
         }
       }
