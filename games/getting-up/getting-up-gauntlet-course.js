@@ -801,13 +801,13 @@
     tags.forEach(function (t) {
       if (!art['tag-' + t.art]) loadArt('tag-' + t.art, ART + 'tag-' + t.art + '-runtime.webp');
     });
-    loadArt('atlas-structures', '/games/getting-up/01-platforms-and-structures.png');
+    loadArt('atlas-structures', '/games/getting-up/01-platforms-and-structures-runtime.webp');
     loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
-    loadArt('atlas-hazards', '/games/getting-up/02-enemies-and-hazards.png');
-    loadArt('atlas-pickups', '/games/getting-up/03-collectibles-and-checkpoints.png');
+    loadArt('atlas-hazards', '/games/getting-up/02-enemies-and-hazards-runtime.webp');
+    loadArt('atlas-pickups', '/games/getting-up/03-collectibles-and-checkpoints-runtime.webp');
     loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
-    loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
-    loadArt('atlas-night', '/games/getting-up/04-night-train-transitions.png');
+    loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas-runtime.webp');
+    loadArt('atlas-night', '/games/getting-up/04-night-train-transitions-runtime.webp');
 
     // ------------------------------------------------------------------
     // Runtime state

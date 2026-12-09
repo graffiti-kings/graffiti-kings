@@ -198,7 +198,7 @@ try {
   // Heavy course art and a late fighter animation cannot gate the first touch input.
   let releaseMobileArt;
   const optionalArtGate = new Promise(resolve => { releaseMobileArt = resolve; });
-  await mobileGame.route(/01-platforms-and-structures\.png|Volcanic[^/]*[Dd]eath[^/]*\.webp/, async route => {
+  await mobileGame.route(/01-platforms-and-structures-runtime\.webp|Volcanic[^/]*[Dd]eath[^/]*\.webp/, async route => {
     await optionalArtGate;
     await route.continue();
   });
