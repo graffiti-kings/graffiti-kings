@@ -2,6 +2,7 @@
   'use strict';
 
   var MANIFEST_URL = '/game/assets/audio/nbg-dark-industrial/manifest.json?v=two-song-music-v1';
+  var MUSIC_ONLY = document.currentScript?.hasAttribute('data-music-only') === true;
   var STORAGE_KEY = 'nbg-audio-settings-v1';
   var MAX_VOICES = 12;
   var MAX_ENEMY_LOOPS = 3;
@@ -11,7 +12,7 @@
   var ENEMY_LOOP_RETRY_MS = 3000;
   var ENEMY_LOOP_MIN_VOLUME = 0.035;
   var ENEMY_LOOP_MAX_VOLUME = 0.24;
-  var DEFAULT_SETTINGS = { muted: true, musicMuted: false, sfxMuted: false, musicLevel: 0.70, sfxLevel: 0.45 };
+  var DEFAULT_SETTINGS = { muted: true, musicMuted: false, sfxMuted: MUSIC_ONLY, musicLevel: 0.70, sfxLevel: 0.45 };
   var PRIORITY = {
     game_over: 100, level_complete: 100, record_saved: 95, record_rejected: 95,
     player_hurt: 90, player_fall: 90, health_low: 88, checkpoint: 80,
@@ -136,6 +137,7 @@
     return response.json();
   }).then(function (data) {
     manifest = data;
+    if (MUSIC_ONLY) return data;
     if (Object.keys(data.enemyIdentities || {}).length !== 17) {
       console.warn('[NBG audio] expected 17 enemy identity sounds, got ' + Object.keys(data.enemyIdentities || {}).length);
     }
@@ -660,7 +662,7 @@
   }
 
   function setSfxMuted(value) {
-    settings.sfxMuted = !!value;
+    settings.sfxMuted = MUSIC_ONLY || !!value;
     saveSettings();
     applyGainSettings();
     if (settings.sfxMuted) {
