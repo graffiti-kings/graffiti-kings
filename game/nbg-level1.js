@@ -191,6 +191,7 @@
     ['trainFordacity', 'trainPunk', 'trainWaxgod', 'trainKek', 'trainTrash',
       'trainBuzz', 'trainDeliciousagainpeter']
   ];
+  var TRAIN_ASSET_KEYS = DEFERRED_TRAIN_ASSET_GROUPS.flat();
   var BRIDGE_PARALLAX = 0.45;
   var BRIDGE_TILE_WIDTH = 640;        // rendered width per tile (4:1 ratio preserved)
   var BRIDGE_SRC_CROP_START = 0.748;  // skip top 75% (transparent sky)
@@ -1129,7 +1130,8 @@
         PLAYER_VISUAL_OFFSET_Y: PLAYER_VISUAL_OFFSET_Y,
         CAMERA_LOOK_DOWN_MAX_Y: CAMERA_LOOK_DOWN_MAX_Y, SPEEDRUN_PAR_MS: SPEEDRUN_PAR_MS,
         TRAIN_WIDTH: TRAIN_WIDTH, TRAIN_HEIGHT: TRAIN_HEIGHT, TRAIN_GAP: TRAIN_GAP,
-        TRAIN_SCREEN_Y: BRIDGE_Y - TRAIN_HEIGHT + 10
+        TRAIN_SCREEN_Y: BRIDGE_Y - TRAIN_HEIGHT + 10,
+        TRAIN_WHEEL_SCREEN_Y: BRIDGE_Y + 2
       });
       courseLayout = courseExt && courseExt.layout || null;
       if (courseLayout) {
@@ -2593,22 +2595,7 @@
       //   Set 6 (JUST 4U LDN / $TLM / BONE IDOL INK) — 16s behind set 5
       //   Set 7 (FOR DA CITY / $PUNK / $WAXGOD / $KEK / $TRASH / $BUZZ /
       //          DELICIOUS AGAIN PETER) — 18s behind set 6
-      var convoy = [
-        images.trainNbg, images.trainWuf, images.trainAlcor,
-        images.trainSwaxp, images.trainPxjking, images.trainWpixal,
-        images.trainWaxcash, images.trainGetsulaid, images.trainTrustme,
-        images.trainWaxpmoon, images.trainJaerfdc, images.trainLsw,
-        images.trainAichunks, images.trainNfthive, images.trainCharliebuster,
-        images.trainHodlwars,
-        images.trainCronx, images.trainJacksback, images.trainAtomichub,
-        images.trainRickyc, images.trainAflieblaze, images.trainSarahpfly,
-        images.trainJodiezoom, images.trainSavannah,
-        images.trainJust4uldn, images.trainTlm, images.trainBoneidolink,
-        images.trainFordacity, images.trainPunk, images.trainWaxgod,
-        images.trainKek, images.trainTrash, images.trainBuzz,
-        images.trainDeliciousagainpeter
-      ];
-      if (!convoy[0] && !convoy[1] && !convoy[2]) return;
+      if (!images.trainNbg && !images.trainWuf && !images.trainAlcor) return;
       // Don't show trains for first 10 seconds
       if (time < 10000) return;
 
@@ -2643,8 +2630,9 @@
       var raw = (((time - 10000) / 1000) * TRAIN_SPEED) % loopLen;
 
       var sparks = courseId === 'getting-up-gauntlet' ? null : [];
-      for (var k = 0; k < convoy.length; k += 1) {
-        var img = convoy[k];
+      for (var k = 0; k < TRAIN_ASSET_KEYS.length; k += 1) {
+        var artKey = TRAIN_ASSET_KEYS[k];
+        var img = images[artKey];
         if (!img) continue;
 
         // Base position, then tile by loopLen so the on-screen copy is covered.
@@ -2654,7 +2642,11 @@
 
           if (screenX + TRAIN_WIDTH < -20 || screenX > WIDTH + 20) continue;
 
-          ctx.drawImage(img, screenX, trainY, TRAIN_WIDTH, TRAIN_HEIGHT);
+          if (courseExt && courseExt.drawTrainCarriage) {
+            courseExt.drawTrainCarriage(ctx, img, artKey, screenX, TRAIN_WIDTH);
+          } else {
+            ctx.drawImage(img, screenX, trainY, TRAIN_WIDTH, TRAIN_HEIGHT);
+          }
 
           if (sparks) {
             var wheelY = trainY + TRAIN_HEIGHT - 2;
