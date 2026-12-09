@@ -571,11 +571,25 @@
     // Art (lazy, optional — every object has a canvas fallback)
     // ------------------------------------------------------------------
     var art = {};
+    var pendingArt = [];
+    function requestArt(key, src) {
+      return new Promise(function (resolve) {
+        var img = new Image();
+        img.decoding = 'async';
+        if (env.deferCourseArt) img.fetchPriority = 'low';
+        img.onload = img.onerror = resolve;
+        art[key] = img;
+        img.src = src;
+      });
+    }
     function loadArt(key, src) {
-      var img = new Image();
-      img.decoding = 'async';
-      img.src = src;
-      art[key] = img;
+      if (env.deferCourseArt) pendingArt.push({ key: key, src: src });
+      else requestArt(key, src);
+    }
+    function loadDeferredArt() {
+      return pendingArt.splice(0).reduce(function (pending, asset) {
+        return pending.then(function () { return requestArt(asset.key, asset.src); });
+      }, Promise.resolve());
     }
     function ready(img) { return img && img.complete && img.naturalWidth > 0; }
     // The generated sheets are presentation atlases rather than uniform grids.
@@ -767,27 +781,17 @@
     function gemAtlasRow(kind) {
       return kind === 'ruby' ? 0 : kind === 'emerald' ? 1 : kind === 'sapphire' ? 2 : 3;
     }
-    loadArt('atlas-structures', '/games/getting-up/01-platforms-and-structures.png');
-    loadArt('atlas-hazards', '/games/getting-up/02-enemies-and-hazards.png');
-    loadArt('atlas-pickups', '/games/getting-up/03-collectibles-and-checkpoints.png');
-    loadArt('atlas-night', '/games/getting-up/04-night-train-transitions.png');
-    loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas.png');
-    loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
-    loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
-    loadArt('checkpoint-flag', ART + 'checkpoint-flag-runtime.webp');
-    loadArt('finale-mural', ART + 'finale-mural-runtime.webp');
-    loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('pavement-kerb', ART + 'pavement-kerb-runtime.webp');
-    var undergroundPanels = [1, 2, 3].map(function (number) {
-      var key = 'underground-city-0' + number;
-      loadArt(key, ART + key + '-runtime.webp');
-      return art[key];
-    });
     loadArt('roadwork-barrier', ART + 'roadwork-barrier-runtime.webp');
+    var undergroundPanels = ['underground-city-01', 'underground-city-02', 'underground-city-03'];
+    undergroundPanels.forEach(function (key) { loadArt(key, ART + key + '-runtime.webp'); });
+    loadArt('checkpoint-flag', ART + 'checkpoint-flag-runtime.webp');
+    loadArt('bonus-coin', ART + 'crown-bonus-coin-runtime.webp');
+    loadArt('finale-mural', ART + 'finale-mural-runtime.webp');
+    loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
+    loadArt('ground-pickups', '/games/getting-up/getting-up-ground-pickups-atlas-runtime.webp');
     loadArt('ground-zones-a', '/games/getting-up/getting-up-ground-zone-props-a-atlas-runtime.webp');
     loadArt('ground-zones-b', '/games/getting-up/getting-up-ground-zone-props-b-atlas-runtime.webp');
-    loadArt('ground-enemies', '/games/getting-up/getting-up-ground-enemies-atlas-runtime.webp');
-    loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
     ['ruby', 'emerald', 'sapphire', 'diamond'].forEach(function (k) { loadArt('gem-' + k, TEMP + 'gem-' + k + '.svg'); });
     loadArt('laser-drone', ART + 'laser-drone-runtime.webp');
     ['time-crystal', 'bounce-pad', 'wall-block', 'crumble-platform',
@@ -797,6 +801,13 @@
     tags.forEach(function (t) {
       if (!art['tag-' + t.art]) loadArt('tag-' + t.art, ART + 'tag-' + t.art + '-runtime.webp');
     });
+    loadArt('atlas-structures', '/games/getting-up/01-platforms-and-structures-runtime.webp');
+    loadArt('ground-hazards', '/games/getting-up/getting-up-ground-hazards-atlas-runtime.webp');
+    loadArt('atlas-hazards', '/games/getting-up/02-enemies-and-hazards-runtime.webp');
+    loadArt('atlas-pickups', '/games/getting-up/03-collectibles-and-checkpoints-runtime.webp');
+    loadArt('ground-transitions', '/games/getting-up/getting-up-ground-transitions-atlas-runtime.webp');
+    loadArt('atlas-vfx', '/games/getting-up/05-shared-vfx-atlas-runtime.webp');
+    loadArt('atlas-night', '/games/getting-up/04-night-train-transitions-runtime.webp');
 
     // ------------------------------------------------------------------
     // Runtime state
@@ -2259,7 +2270,7 @@
       var depth = VIEW_H + env.CAMERA_LOOK_DOWN_MAX_Y - top;
       ctx.fillStyle = '#09080d';
       ctx.fillRect(0, top, VIEW_W, depth + 2);
-      if (!undergroundPanels.every(ready)) return;
+      if (!undergroundPanels.every(function (key) { return ready(art[key]); })) return;
 
       var count = undergroundPanels.length;
       var offset = Math.round(-camX);
@@ -2268,12 +2279,12 @@
       for (var x = tile * VIEW_W + offset; x < VIEW_W; x += VIEW_W, tile += 1) {
         var index = tile % (count * 2);
         if (index < count) {
-          ctx.drawImage(undergroundPanels[index], x, top, VIEW_W, depth);
+          ctx.drawImage(art[undergroundPanels[index]], x, top, VIEW_W, depth);
         } else {
           ctx.save();
           ctx.translate(x + VIEW_W, top);
           ctx.scale(-1, 1);
-          ctx.drawImage(undergroundPanels[count * 2 - 1 - index], 0, 0, VIEW_W, depth);
+          ctx.drawImage(art[undergroundPanels[count * 2 - 1 - index]], 0, 0, VIEW_W, depth);
           ctx.restore();
         }
       }
@@ -2709,6 +2720,7 @@
       update: update,
       reset: reset,
       drawGround: drawGround,
+      loadDeferredArt: loadDeferredArt,
       drawWorld: drawWorld,
       drawObjects: drawObjects,
       drawHud: drawHud,

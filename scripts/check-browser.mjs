@@ -191,9 +191,39 @@ try {
   await page.waitForFunction(() => Math.abs(window.NBGLevel1State.player.vx) < 0.05, undefined, { timeout: 2000 });
   await gameSearch.press('Enter');
   await page.waitForURL('**/search.html?q=adwsx+test');
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const mobileGame = await mobile.newPage();
+  mobileGame.on('pageerror', error => failures.push(error.message));
+  // Heavy course art and a late fighter animation cannot gate the first touch input.
+  let releaseMobileArt;
+  const optionalArtGate = new Promise(resolve => { releaseMobileArt = resolve; });
+  await mobileGame.route(/01-platforms-and-structures-runtime\.webp|Volcanic[^/]*[Dd]eath[^/]*\.webp/, async route => {
+    await optionalArtGate;
+    await route.continue();
+  });
+  try {
+    await mobileGame.goto(origin + '/games/getting-up/?fighter=punk', { waitUntil: 'domcontentloaded' });
+    await mobileGame.locator('#overlay-btn-reset:enabled').waitFor({ timeout: 10000 });
+    assert.equal(await mobileGame.evaluate(() => window.NBGLevel1State.renderWidth), 480);
+    assert.deepEqual(await mobileGame.evaluate(() => {
+      const { requiredAssets, assetStatus } = window.NBGLevel1State;
+      return requiredAssets.filter(key => /^parachuteRat[ABC]$/.test(key) && assetStatus[key]?.loaded).sort();
+    }), ['parachuteRatA', 'parachuteRatB', 'parachuteRatC']);
+    await mobileGame.locator('[data-control="jump"]').tap();
+    await mobileGame.waitForFunction(() => {
+      const state = window.NBGLevel1State;
+      return state.running && state.jumpsUsed > 0 &&
+        state.parachuteRats.some(rat => state.objectImages[rat.variant]?.naturalWidth > 0);
+    }, undefined, { timeout: 2000 });
+  } finally {
+    releaseMobileArt();
+    await mobile.close();
+  }
+
   assert.deepEqual(failures, []);
   fs.writeFileSync(path.join(output, 'browser-report.json'), JSON.stringify({ pages: paths.length, widths: [320, 390, 768, 1024, 1280, 1440], measurements, note: 'Local unthrottled lab LCP and CLS; these are not field Core Web Vitals.', failures }, null, 2));
-  console.log(`Browser audit passed: ${paths.length} pages, six viewport widths, search, keyboard, breadcrumbs, contribution route, reduced motion, JS-disabled navigation and fullscreen Getting Up.`);
+  console.log(`Browser audit passed: ${paths.length} pages, six viewport widths, search, keyboard, breadcrumbs, contribution route, reduced motion, JS-disabled navigation, fullscreen Getting Up and mobile touch startup.`);
 } finally {
   await browser?.close();
   server.closeAllConnections();
