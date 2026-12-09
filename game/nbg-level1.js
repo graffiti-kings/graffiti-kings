@@ -584,17 +584,19 @@
     // Optional course extension (Getting Up only). Ranked NBG London never
     // reads it, so its Worker-replayed course layout stays byte-identical.
     var courseId = unranked && canvas.dataset && canvas.dataset.nbgCourse || '';
+    var mobileGettingUp = courseId === 'getting-up-gauntlet' &&
+      window.matchMedia('(pointer: coarse), (hover: none)').matches;
+    var renderScale = mobileGettingUp ? 1 : RENDER_SCALE;
+    var smoothingQuality = mobileGettingUp ? 'low' : 'high';
     var courseExt = null;
     var courseApi = null;
-    // Backing resolution is not world resolution: 960x540 output covers the
-    // exact same 480x270 logical scene at exactly the same on-screen size.
-    // Avoid CSS/nearest-neighbour enlargement of the former 480px bitmap.
-    if (canvas.width !== WIDTH * RENDER_SCALE) canvas.width = WIDTH * RENDER_SCALE;
-    if (canvas.height !== HEIGHT * RENDER_SCALE) canvas.height = HEIGHT * RENDER_SCALE;
+    // Both backing resolutions cover the same 480x270 logical scene.
+    if (canvas.width !== WIDTH * renderScale) canvas.width = WIDTH * renderScale;
+    if (canvas.height !== HEIGHT * renderScale) canvas.height = HEIGHT * renderScale;
     var ctx = canvas.getContext('2d');
-    ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+    ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = smoothingQuality;
 
     var keys = {};
     var survivalCode = ['KeyS', 'KeyE', 'KeyR'];
@@ -1131,7 +1133,8 @@
         CAMERA_LOOK_DOWN_MAX_Y: CAMERA_LOOK_DOWN_MAX_Y, SPEEDRUN_PAR_MS: SPEEDRUN_PAR_MS,
         TRAIN_WIDTH: TRAIN_WIDTH, TRAIN_HEIGHT: TRAIN_HEIGHT, TRAIN_GAP: TRAIN_GAP,
         TRAIN_SCREEN_Y: BRIDGE_Y - TRAIN_HEIGHT + 10,
-        TRAIN_WHEEL_SCREEN_Y: BRIDGE_Y + 2
+        TRAIN_WHEEL_SCREEN_Y: BRIDGE_Y + 2,
+        deferCourseArt: mobileGettingUp
       });
       courseLayout = courseExt && courseExt.layout || null;
       if (courseLayout) {
@@ -2266,7 +2269,7 @@
       surface.height = h;
       var brush = surface.getContext('2d');
       brush.imageSmoothingEnabled = true;
-      brush.imageSmoothingQuality = 'high';
+      brush.imageSmoothingQuality = smoothingQuality;
       return { canvas: surface, brush: brush };
     }
 
@@ -2302,14 +2305,14 @@
       var key = [leftMirrored, w, h, cropStart, half].join(':');
       if (variants.has(key)) return variants.get(key);
 
-      var pixelW = half * 2 * RENDER_SCALE;
-      var pixelH = h * RENDER_SCALE;
+      var pixelW = half * 2 * renderScale;
+      var pixelH = h * renderScale;
       var leftStrip = backgroundSurface(pixelW, pixelH);
       var rightStrip = backgroundSurface(pixelW, pixelH);
       [leftStrip, rightStrip].forEach(function (strip, index) {
         var brush = strip.brush;
         brush.save();
-        brush.scale(RENDER_SCALE, RENDER_SCALE);
+        brush.scale(renderScale, renderScale);
         var image = index === 0 ? left : right;
         // Both halves sample the same source edge, in opposite directions.
         paintBackgroundTile(brush, image, half - w, 0, w, h, cropStart, leftMirrored);
@@ -2335,7 +2338,7 @@
     // (joins start at the viewport edge), dimensions and scroll calculations.
     function drawRepeatingBackground(panels, offset, y, w, h, cropStart, smooth) {
       if (!panels.length) return;
-      if (smooth && panels.length === 1 && !cropStart) {
+      if (!mobileGettingUp && smooth && panels.length === 1 && !cropStart) {
         var image = panels[0];
         var pattern = mirroredBackgroundPattern(image);
         if (pattern) {
@@ -2815,7 +2818,7 @@
         drawSkylineLayer();
         drawBackgroundPunk();
         drawBridgeLayer();
-        drawTrains(time);
+        drawTrains(courseId === 'getting-up-gauntlet' ? runElapsedMs : time);
         // The original wall's grass started 41px into a 126px image.
         // Match its visible top and keep the base at y=246 behind the kerb.
         drawStreetWall(images.wall, STREET_WALL_TOP_Y, 59, '#2d2033');
@@ -3170,6 +3173,10 @@
 
     function drawPlayer() {
       var animation = getAnimation(player.anim);
+      if (mobileGettingUp && animation && !animation.image) {
+        var baseAnimation = getAnimation(player.animBase);
+        animation = baseAnimation && baseAnimation.image ? baseAnimation : playerAnimations.idle;
+      }
       var frameMeta = getAnimationFrameMetadata(animation);
       var localFrame = player.frame % frameMeta.count;
       var frame = localFrame + (animation && animation.frameStart || 0);
@@ -3336,9 +3343,9 @@
     function render(time) {
       // Always reset to the logical-to-HD transform before drawing; temporary
       // sprite flips and test hooks cannot accumulate transforms.
-      ctx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+      ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
+      ctx.imageSmoothingQuality = smoothingQuality;
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
       ctx.fillStyle = classicScenery ? '#0078fb' : '#080d94';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -3420,7 +3427,7 @@
         updateLevel();
         updateCamera();
         updateCameraY();
-        if (running) dispatchEnemyAudioFrame();
+        if (running && courseId !== 'getting-up-gauntlet') dispatchEnemyAudioFrame();
         if (!running) cameraY = 0; // Completion must not freeze a held-down look.
       } else if (deathFallActive) {
         updateDeathFall(dt);
@@ -3492,7 +3499,7 @@
         get cameraX() { return cameraX; },
         get cameraY() { return cameraY; },
         get cameraZoom() { return cameraZoom; },
-        get renderScale() { return RENDER_SCALE; },
+        get renderScale() { return renderScale; },
         get renderWidth() { return canvas.width; },
         get renderHeight() { return canvas.height; },
         get visibleWorldWidth() { return WIDTH / cameraZoom; },
@@ -3716,14 +3723,16 @@
     function init() {
       exposeTestState();
       if (initPromise) return initPromise;
-      initPromise = loadJson(ASSET_MANIFEST).then(function (assetManifest) {
+      var selectedManifest = unranked && canvas.dataset.nbgPlayerManifest;
+      var selectedManifestPromise = mobileGettingUp && selectedManifest ? loadJson(selectedManifest) : null;
+      initPromise = Promise.all([loadJson(ASSET_MANIFEST), selectedManifestPromise]).then(function (manifests) {
+        var assetManifest = manifests[0];
         var assets = buildRuntimeAssetMap(assetManifest, classicScenery);
         var defaultPlayerManifest = resolveAssetPath(assetManifest.player && assetManifest.player.animationManifest);
-        var playerManifestPath = unranked && canvas.dataset && canvas.dataset.nbgPlayerManifest ?
-          canvas.dataset.nbgPlayerManifest : defaultPlayerManifest;
+        var playerManifestPath = selectedManifest || defaultPlayerManifest;
         if (!playerManifestPath) throw new Error('Missing player animation manifest path');
 
-        return loadJson(playerManifestPath).then(function (manifest) {
+        return (manifests[1] ? Promise.resolve(manifests[1]) : loadJson(playerManifestPath)).then(function (manifest) {
           return {
             assets: assets,
             manifest: manifest
@@ -3756,44 +3765,75 @@
             deferred: true
           };
         });
-        var criticalAssetKeys = runtimeAssetKeys.filter(function (key) {
+        var worldKeys = runtimeAssetKeys.filter(function (key) {
           return !deferredKeyLookup[key];
         });
-        requiredAssets = criticalAssetKeys.concat(animationKeys.map(function (key) {
-          return 'player.' + key;
-        }));
+        var criticalAssetKeys = mobileGettingUp ? worldKeys.filter(function (key) {
+          return /^(sky|behind1|mid1|skyline1|wall|street|bridge|coin|floorCrate|floatingBrick|floatingRock)$/.test(key);
+        }) : worldKeys;
+        var startingSheets = mobileGettingUp && new Set(animationKeys.filter(function (key) {
+          return /^(idle|idleRight|run|jump|fall|spray)$/.test(key);
+        }).map(function (key) { return animations[key].spriteSheet; }));
+        var criticalAnimationKeys = mobileGettingUp ? animationKeys.filter(function (key) {
+          return startingSheets.has(animations[key].spriteSheet);
+        }) : animationKeys;
+        requiredAssets = criticalAssetKeys.concat(criticalAnimationKeys.map(function (key) { return 'player.' + key; }));
 
-        return Promise.all(criticalAssetKeys.map(function (key) {
-          return loadRuntimeImage(key, runtimeAssets.assets[key], false);
-        }).concat(animationKeys.map(function (key) {
-          var animation = animations[key] || {};
+        animationKeys.forEach(function (key) {
+          var animation = animations[key];
+          playerAnimations[key] = {
+            sourceFrameWidth: animation.sourceFrameWidth,
+            sourceFrameHeight: animation.sourceFrameHeight,
+            renderWidth: animation.renderWidth,
+            renderHeight: animation.renderHeight,
+            renderOffsetY: animation.renderOffsetY,
+            frameOffsetY: Array.isArray(animation.frameOffsetY) ? animation.frameOffsetY.slice() : null,
+            frameStart: animation.frameStart || 0,
+            nativeFacing: animation.nativeFacing || 1,
+            frames: animation.frames,
+            columns: animation.columns,
+            frameMs: animation.frameMs,
+            spriteSheet: animation.spriteSheet,
+            preserveSourceAlpha: !!animation.preserveSourceAlpha,
+            image: null
+          };
+        });
+
+        function loadPlayerImage(key, lowPriority) {
+          var animation = animations[key];
           var src = resolveAssetPath(animation.spriteSheet || '');
-          return loadImage(src).then(function (result) {
-            playerAnimations[key] = {
-              sourceFrameWidth: animation.sourceFrameWidth,
-              sourceFrameHeight: animation.sourceFrameHeight,
-              renderWidth: animation.renderWidth,
-              renderHeight: animation.renderHeight,
-              renderOffsetY: animation.renderOffsetY,
-              frameOffsetY: Array.isArray(animation.frameOffsetY) ? animation.frameOffsetY.slice() : null,
-              frameStart: animation.frameStart || 0,
-              nativeFacing: animation.nativeFacing || 1,
-              frames: animation.frames,
-              columns: animation.columns,
-              frameMs: animation.frameMs,
-              spriteSheet: animation.spriteSheet,
-              preserveSourceAlpha: !!animation.preserveSourceAlpha,
-              image: key === 'spray' && result.image && !animation.preserveSourceAlpha ?
+          return loadImage(src, { lowPriority: lowPriority }).then(function (result) {
+            playerAnimations[key].image = key === 'spray' && result.image && !animation.preserveSourceAlpha ?
                 prepareFinalSpraySheet(result.image) :
                 key.indexOf('crouch') === 0 && result.image && !animation.preserveSourceAlpha ?
-                  prepareCrouchSheet(result.image, animation) : result.image
-            };
+                  prepareCrouchSheet(result.image, animation) : result.image;
             assetStatus['player.' + key] = {
               src: result.src,
               loaded: !!result.image
             };
           });
-        })));
+        }
+
+        return Promise.all(criticalAssetKeys.map(function (key) {
+          return loadRuntimeImage(key, runtimeAssets.assets[key], false);
+        }).concat(criticalAnimationKeys.map(function (key) { return loadPlayerImage(key, false); })))
+          .then(function () {
+            if (!mobileGettingUp) return;
+            function loadLater(keys, criticalKeys, load) {
+              keys.filter(function (key) { return criticalKeys.indexOf(key) === -1; })
+                .reduce(function (pending, key) {
+                  return pending.then(function () { return load(key); });
+                }, Promise.resolve())
+                .catch(function (error) { console.warn('Getting Up optional art unavailable', error); });
+            }
+            scheduleIdleAssetGroup(function () {
+              loadLater(worldKeys, criticalAssetKeys, function (key) {
+                return loadRuntimeImage(key, runtimeAssets.assets[key], true);
+              });
+              loadLater(animationKeys, criticalAnimationKeys, function (key) { return loadPlayerImage(key, true); });
+              if (courseExt && courseExt.loadDeferredArt) courseExt.loadDeferredArt();
+            });
+          });
       }).then(function () {
         // Optional scenery must never prevent the runner from starting.
         // Keep the approved source asset separate from the cached off-state.
