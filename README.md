@@ -19,7 +19,7 @@ The site's lore features **Block Topia**, **the Grid**, **40 factions**, the **H
 | --- | --- |
 | [Home](index.html) | Introduction and entry points to the universe |
 | [About](about.html) | Project origins, identities, world and archive |
-| [History & timeline](history.html) | Street-art roots, Web3 expansion and fictional eras |
+| [History & timeline](history.html) | The main record of Graffiti Kings from Croydon and public art to film, music and wider projects |
 | [Factions](factions/index.html) | Crews, alliances and factions |
 | [Characters](characters/index.html) | Character directory and biographies |
 | [Mechanics](pages/mechanics.html) | Fictional world systems and mechanics |
@@ -43,6 +43,12 @@ The site's lore features **Block Topia**, **the Grid**, **40 factions**, the **H
 | [Charlie Buster Artist Press Web Source Network](pages/charlie-buster-source-network.html) | 57 curated external art, project, writing, social and marketplace references |
 
 When the site is published, these paths are accessible relative to the website URL above.
+
+## Play Getting Up
+
+Choose **Play Getting Up** on the homepage or [open the game directly](https://graffitikings.com/games/getting-up/). Pick GraffPunks Bird or Volcanic $PUNK and use keyboard or touch controls. Tag the wall, pass the teal checkpoint flags and reach the neon mural exit. Progress and XP belong to the unranked run. On a phone, the game loads the starting area first and streams later art as you play. **Sound** controls the soundtrack.
+
+Start with [Graffiti Kings History](history.html) for the real-world record. The [railway murals section](history.html#railway-work) links the Sutton evidence and the bibliographic record of the 1996 Railtrack report.
 
 ## Repository structure
 
